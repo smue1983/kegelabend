@@ -1,0 +1,381 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Kegelabend</title>
+<meta name="theme-color" content="#3b2414">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Kegelabend">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f4ead9,#16110d);--ink:light-dark(#1d140d,#f3e9da);--card:light-dark(#fffaf2,#231b15);--line:light-dark(#e0cfb4,#3b2f25);--mut:light-dark(#6e5a46,#b9a58e);--wal:#3b2414;--red:#c8102e;--amb:#c77d00;--brn:#7a4a22;--ok:#2f7d4a}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+header{position:sticky;top:0;z-index:5;background:var(--wal);color:#f6ead6;display:flex;align-items:center;gap:8px;padding:calc(8px + env(safe-area-inset-top)) calc(12px + env(safe-area-inset-right)) 8px calc(12px + env(safe-area-inset-left));min-height:60px}
+header h1{flex:1;margin:0;font-size:20px;font-weight:800;line-height:1.1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+header small{display:block;font-weight:400;font-size:13px;opacity:.8}
+#back{background:transparent;color:inherit;border:2px solid #f6ead64d;min-width:52px;min-height:44px;border-radius:12px;font-size:22px;font-weight:800}
+#sync{font-size:13px;display:flex;align-items:center;gap:6px;white-space:nowrap;opacity:.9}
+#sync i{width:10px;height:10px;border-radius:50%;background:#9a8;display:inline-block}
+main{max-width:900px;margin:0 auto;padding:16px 12px 120px}
+h2{font-size:28px;line-height:1.1;margin:8px 0 14px}
+h3{font-size:18px;margin:22px 0 10px}
+button,.btn,label.btn{font:inherit;cursor:pointer;border:0;border-radius:16px;touch-action:manipulation;user-select:none;-webkit-user-select:none}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--amb);outline-offset:2px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.pl{background:var(--card);color:var(--ink);border:2px solid var(--line);min-height:96px;padding:12px;text-align:left;display:flex;flex-direction:column;justify-content:space-between;box-shadow:0 2px 0 var(--line)}
+.pl b{font-size:22px;line-height:1.1;overflow-wrap:anywhere}
+.pl span{color:var(--mut);font-size:16px}
+.pl:active,.it:active,.tile:active{transform:translateY(2px);box-shadow:none}
+.tiles{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.tile{min-height:120px;color:#fff;font-size:24px;font-weight:800;padding:14px;display:flex;flex-direction:column;justify-content:flex-end;align-items:flex-start;text-align:left}
+.tile small{font-size:14px;font-weight:400;opacity:.9}
+.c-g{background:var(--amb)}.c-e{background:var(--brn)}.c-s{background:var(--red)}.c-o{background:var(--wal)}
+.big{font-size:40px;font-weight:800;line-height:1}
+.it{position:relative;background:var(--card);color:var(--ink);border:2px solid var(--line);border-left:8px solid var(--cc,var(--amb));min-height:84px;padding:10px 12px;text-align:left;display:flex;flex-direction:column;justify-content:space-between;box-shadow:0 2px 0 var(--line)}
+.it b{font-size:18px;line-height:1.15;overflow-wrap:anywhere;padding-right:34px}
+.it span{color:var(--mut)}
+.it em{position:absolute;top:8px;right:8px;font-style:normal;background:var(--cc,var(--amb));color:#fff;border-radius:99px;min-width:28px;height:28px;display:grid;place-items:center;font-weight:800;font-size:14px;padding:0 6px}
+.row{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}
+.row>*{flex:1 1 160px}
+.pri{background:var(--wal);color:#f6ead6;min-height:60px;padding:12px 16px;font-weight:800;font-size:18px;display:flex;align-items:center;justify-content:center;text-align:center}
+.sec{background:var(--card);color:var(--ink);border:2px solid var(--line);min-height:56px;padding:10px 16px;font-weight:600;font-size:17px;display:flex;align-items:center;justify-content:center;text-align:center}
+.dng{background:transparent;color:var(--red);border:2px solid var(--red);min-height:44px;padding:6px 12px;font-weight:600}
+.dng[data-armed]{background:var(--red);color:#fff}
+.mini{min-width:48px;min-height:44px;background:var(--card);border:2px solid var(--line);color:var(--ink);font-size:22px;font-weight:800;border-radius:12px}
+input,select{font:inherit;font-size:16px;min-height:48px;padding:8px 12px;border-radius:12px;border:2px solid var(--line);background:var(--card);color:var(--ink);width:100%}
+.form{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr) auto;gap:8px;align-items:center}
+.form button{min-height:48px;padding:0 16px}
+.lst{display:grid;gap:8px}
+.li{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr) auto;gap:8px;align-items:center}
+.li.p2{grid-template-columns:minmax(0,1fr) auto}
+.seg{display:flex;gap:6px;margin:8px 0 14px;flex-wrap:wrap}
+.seg button{flex:1;min-height:48px;background:var(--card);border:2px solid var(--line);color:var(--ink);font-weight:600}
+.seg button[aria-pressed=true]{background:var(--wal);border-color:var(--wal);color:#f6ead6}
+.grp{background:var(--card);border:2px solid var(--line);border-radius:16px;padding:6px 12px;margin-bottom:10px}
+.grp h4{margin:8px 0 4px;font-size:15px;color:var(--mut);display:flex;justify-content:space-between}
+.ln{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:10px;align-items:center;padding:6px 0;border-top:1px solid var(--line)}
+.ln:first-of-type{border-top:0}
+.ln small{color:var(--mut)}
+.tot{display:flex;justify-content:space-between;align-items:baseline;font-size:22px;font-weight:800;padding:14px 4px;border-top:3px solid var(--ink);margin-top:6px}
+table{width:100%;border-collapse:collapse;background:var(--card);border-radius:16px;overflow:hidden}
+th,td{padding:12px 8px;text-align:right;border-bottom:1px solid var(--line)}
+th:first-child,td:first-child{text-align:left}
+th{font-size:13px;color:var(--mut);font-weight:600}
+tbody tr{cursor:pointer}
+tfoot td{font-weight:800;border-bottom:0;font-size:18px}
+.pd{color:var(--ok);font-weight:800}
+.note{color:var(--mut);font-size:14px;margin:6px 0}
+.empty{background:var(--card);border:2px dashed var(--line);border-radius:16px;padding:20px;text-align:center}
+.hero{background:var(--card);border:2px solid var(--line);border-radius:20px;padding:24px;text-align:center}
+.pins{display:flex;justify-content:center;gap:6px;margin-bottom:10px}
+.pins svg{width:22px;height:54px}
+#toast{position:fixed;left:50%;bottom:16px;transform:translate(-50%,140%);transition:transform .2s;background:var(--wal);color:#f6ead6;border-radius:16px;padding:10px 10px 10px 16px;display:flex;align-items:center;gap:12px;width:min(560px,calc(100% - 24px));z-index:9;box-shadow:0 6px 24px #0005;font-size:17px}
+#toast.on{transform:translate(-50%,0)}
+#toast span{flex:1}
+#toast button{background:#f6ead6;color:var(--wal);min-height:48px;padding:0 14px;font-weight:800}
+textarea{width:100%;min-height:160px;font:14px/1.4 monospace;border-radius:12px;border:2px solid var(--line);background:var(--card);color:var(--ink);padding:10px}
+@media(max-width:600px){h2{font-size:24px}.tile{min-height:104px;font-size:21px}.form,.li{grid-template-columns:minmax(0,1fr) 90px auto}th,td{padding:10px 5px;font-size:14px}}
+@media(prefers-reduced-motion:reduce){#toast{transition:none}}
+</style>
+</head>
+<body>
+<header><button id="back" aria-label="Zurück" hidden>‹</button><h1 id="ttl">Kegelabend</h1><div id="sync"><i></i><span>…</span></div></header>
+<main id="app"><p class="note">Lädt …</p></main>
+<div id="toast" role="status" aria-live="polite"><span></span><button hidden>Rückgängig</button></div>
+<input type="file" id="restore" accept="application/json,.json" hidden>
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const r2=n=>Math.round(n*100)/100;
+const eur=n=>r2(n||0).toLocaleString('de-DE',{style:'currency',currency:'EUR'});
+const p2=n=>r2(n||0).toLocaleString('de-DE',{minimumFractionDigits:2,maximumFractionDigits:2});
+const num=s=>{const v=parseFloat(String(s??'').replace(/[\s€]/g,'').replace(',','.'));return isFinite(v)&&v>=0?r2(v):NaN};
+const rid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+const CAT={g:{l:'Getränk',pl:'Getränke'},e:{l:'Essen',pl:'Essen'},s:{l:'Strafe',pl:'Strafen'}};
+const CC={g:'var(--amb)',e:'var(--brn)',s:'var(--red)'};
+const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+const fdate=s=>{const m=String(s||'').split('-');return m.length===3?m[2]+'.'+m[1]+'.'+m[0]:String(s||'')};
+const PRESET=[['Pudel (in die Rinne)',0.2],['Kugel fallen gelassen',0.5],['Übertreten',0.2],['Zu spät gekommen',1],['Handy am Tisch',0.5],['Ohne Vereinskleidung',1]];
+
+/* ---------- Speicher: alles lokal auf dem Gerät ---------- */
+const APP_VERSION='1.0.0';
+const LS='kegelabend.v1';
+let mem={},storeOk=true;
+try{const o=JSON.parse(localStorage.getItem(LS)||'{}');mem=o.mem||{}}catch(e){storeOk=false}
+const persist=()=>{try{localStorage.setItem(LS,JSON.stringify({mem,dev}));storeOk=true}catch(e){storeOk=false}setSync()};
+let dev='';try{dev=(JSON.parse(localStorage.getItem(LS)||'{}').dev)||''}catch(e){}
+if(!dev)dev=Math.random().toString(36).slice(2,8);
+const par=p=>p.slice(0,p.lastIndexOf('/'));
+const kids=c=>Object.keys(mem).filter(p=>par(p)===c);
+const list=c=>kids(c).map(p=>({...mem[p],id:p.slice(c.length+1)}));
+function put(p,data){
+  if(data==null)delete mem[p];else mem[p]=data;
+  persist();render();
+}
+function setSync(){
+  $('#sync span').textContent=storeOk?'gespeichert':'Speicher voll/gesperrt!';
+  $('#sync i').style.background=storeOk?'#5cc27f':'#e0475b';
+}
+
+/* ---------- Daten-Helfer ---------- */
+const players=()=>list('players').filter(p=>!p.off).sort((a,b)=>(a.o||0)-(b.o||0)||String(a.name).localeCompare(b.name));
+const allPlayers=()=>list('players');
+const menu=c=>list('menu').filter(m=>m.c===c).sort((a,b)=>(a.o||0)-(b.o||0)||String(a.n).localeCompare(b.n));
+const evs=()=>list('evs').sort((a,b)=>String(b.date).localeCompare(String(a.date))||(b.t||0)-(a.t||0));
+const curId=()=>{const m=mem['meta/cur'];return m&&m.eid&&mem['evs/'+m.eid]?m.eid:''};
+function entries(eid){
+  const out=[];
+  for(const d of list('evs/'+eid+'/p'))for(const it of (d.items||[]))out.push({...it,pid:d.pid,doc:'evs/'+eid+'/p/'+d.id,nm:d.nm});
+  return out.sort((a,b)=>(a.t||0)-(b.t||0));
+}
+const pname=(pid,eid)=>{const p=mem['players/'+pid];if(p)return p.name;const d=eid&&list('evs/'+eid+'/p').find(x=>x.pid===pid);return d&&d.nm||'Unbekannt'};
+const sum=a=>r2(a.reduce((s,x)=>s+(+x.p||0),0));
+
+/* ---------- Buchen ---------- */
+let lastTap={};
+function addItem(pid,it){
+  const eid=curId();if(!eid){toast('Bitte zuerst einen Abend starten.');return}
+  const k=pid+it.n+it.p,now=Date.now();if(now-(lastTap[k]||0)<300)return;lastTap[k]=now;
+  const path='evs/'+eid+'/p/'+pid+'__'+dev;
+  const old=mem[path]||{items:[]};
+  const e={id:rid(),n:it.n,p:r2(+it.p||0),c:it.c,t:now};
+  put(path,{pid,nm:pname(pid),items:[...(old.items||[]),e]});
+  try{navigator.vibrate&&navigator.vibrate(30)}catch(x){}
+  toast('+ '+it.n+' ('+eur(e.p)+') für '+pname(pid),()=>removeEntry(path,e.id));
+}
+function removeEntry(path,id){
+  const d=mem[path];if(!d)return;
+  put(path,{...d,items:(d.items||[]).filter(x=>x.id!==id)});
+}
+
+/* ---------- Toast ---------- */
+let tt=0;
+function toast(msg,undo){
+  const t=$('#toast'),b=t.querySelector('button');
+  t.querySelector('span').textContent=msg;b.hidden=!undo;
+  b.onclick=()=>{undo&&undo();t.classList.remove('on');toast('Rückgängig gemacht.')};
+  t.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('on'),undo?5000:2500);
+}
+
+/* ---------- Ansichten ---------- */
+let v={s:'home'},tab='players',mcat='g',vE='',extra=false,copyTxt='';
+const stack=[];
+function go(n){stack.push(v);v=n;extra=false;copyTxt='';window.scrollTo(0,0);render()}
+function back(){v=stack.pop()||{s:'home'};extra=false;copyTxt='';render()}
+function home(){stack.length=0;v={s:'home'};render()}
+$('#back').onclick=back;
+
+let dirty=false;
+function render(){
+  const a=document.activeElement;
+  if(a&&a.closest&&a.closest('#app')&&a.matches('input,select,textarea')&&a.type!=='checkbox'&&(a.dataset.f||a.value)){dirty=true;return}
+  dirty=false;
+  const eid=curId();
+  const ev=eid&&mem['evs/'+eid];
+  $('#back').hidden=v.s==='home';
+  const sub=ev?(ev.name?ev.name+' · ':'')+fdate(ev.date):'kein Abend aktiv';
+  let title='Kegelabend';
+  const html=(V[v.s]||V.home)(eid,ev,t=>title=t);
+  $('#ttl').innerHTML=esc(title)+'<small>'+esc(sub)+'</small>';
+  $('#app').innerHTML=html;
+  if(focusId){const f=document.getElementById(focusId);focusId='';f&&f.focus()}
+}
+let focusId='';
+document.addEventListener('focusout',()=>setTimeout(()=>{if(dirty)render()},0));
+
+const pinSvg='<svg viewBox="0 0 22 54" aria-hidden="true"><path d="M11 1c4 0 5 5 4 10-1 3-3 5-1 9 4 7 7 13 6 22-1 7-4 11-9 11s-8-4-9-11c-1-9 2-15 6-22 2-4 0-6-1-9C6 6 7 1 11 1z" fill="#fffaf2" stroke="#3b2414" stroke-width="1.5"/><path d="M7 15h8M7 18h8" stroke="#c8102e" stroke-width="2"/></svg>';
+
+const V={
+home(eid,ev,T){
+  T('Kegelabend');
+  const ps=players();
+  if(!eid)return `<div class="hero"><div class="pins">${pinSvg.repeat(5)}</div><h2>Gut Holz!</h2><p class="note">Starte den Abend, dann können Getränke, Essen und Strafen gebucht werden.</p>
+    <div class="row"><input id="evname" placeholder="Name (optional), z. B. Weihnachtskegeln"></div>
+    <div class="row"><button class="pri" data-a="start">Abend vom ${fdate(today())} starten</button></div></div>
+    ${ps.length?'':'<p class="note" style="text-align:center">Tipp: Spieler und Preise legst du unter Einstellungen an.</p>'}
+    <div class="row"><button class="sec" data-a="go" data-v="set">Einstellungen</button>${evs().length?'<button class="sec" data-a="go" data-v="hist">Frühere Abende</button>':''}</div>`;
+  const en=entries(eid);
+  const body=ps.length?`<div class="grid">${ps.map(p=>`<button class="pl" data-a="pl" data-id="${esc(p.id)}"><b>${esc(p.name)}</b><span>${eur(sum(en.filter(e=>e.pid===p.id)))}</span></button>`).join('')}</div>`
+   :`<div class="empty"><p>Noch keine Spieler angelegt.</p><button class="pri" data-a="go" data-v="set" data-t="players">Spieler anlegen</button></div>`;
+  return `<h2>Wer bestellt?</h2>${body}
+  <div class="row"><button class="pri" data-a="go" data-v="sum">Abendübersicht · ${eur(sum(en))}</button></div>
+  <div class="row"><button class="sec" data-a="go" data-v="set">Einstellungen</button></div>`;
+},
+pl(eid,ev,T){
+  const pid=v.id;T(pname(pid));
+  const en=entries(eid).filter(e=>e.pid===pid);
+  const last=en[en.length-1];
+  return `<p class="note">Bisher heute</p><div class="big">${eur(sum(en))}</div><div style="height:16px"></div>
+  <div class="tiles">
+   <button class="tile c-g" data-a="pick" data-c="g">Getränk<small>${en.filter(e=>e.c==='g').length} gebucht</small></button>
+   <button class="tile c-e" data-a="pick" data-c="e">Essen<small>${en.filter(e=>e.c==='e').length} gebucht</small></button>
+   <button class="tile c-s" data-a="pick" data-c="s">Strafe<small>${en.filter(e=>e.c==='s').length} gebucht</small></button>
+   <button class="tile c-o" data-a="pov">Übersicht<small>alle Ausgaben</small></button>
+  </div>
+  ${last?`<p class="note" style="margin-top:16px">Zuletzt: ${esc(last.n)} (${eur(last.p)}) <button class="dng" data-a="undo" data-doc="${esc(last.doc)}" data-id="${esc(last.id)}" style="margin-left:8px">Rückgängig</button></p>`:''}`;
+},
+pick(eid,ev,T){
+  const pid=v.id,c=v.c;T(pname(pid)+' · '+CAT[c].l);
+  const en=entries(eid).filter(e=>e.pid===pid);
+  const items=menu(c);
+  const cnt=m=>en.filter(e=>e.n===m.n&&e.c===c).length;
+  return `${items.length?`<div class="grid">${items.map(m=>{const k=cnt(m);return `<button class="it" style="--cc:${CC[c]}" data-a="add" data-id="${esc(m.id)}"><b>${esc(m.n)}</b><span>${eur(m.p)}</span>${k?`<em>${k}×</em>`:''}</button>`}).join('')}</div>`
+    :`<div class="empty"><p>Noch keine ${CAT[c].pl} in der Preisliste.</p><button class="sec" data-a="go" data-v="set" data-t="menu" data-c="${c}">Preisliste öffnen</button></div>`}
+  ${extra?`<h3>${c==='s'?'Andere Strafe':'Freier Eintrag'}</h3><div class="form"><input id="xn" placeholder="Bezeichnung" value="${c==='s'?'Strafe':''}"><input id="xp" inputmode="decimal" placeholder="Betrag €"><button class="pri" data-a="addx">Buchen</button></div>`
+    :`<div class="row"><button class="sec" data-a="extra">${c==='s'?'Andere Strafe / Betrag …':'Anderer Artikel / Betrag …'}</button></div>`}
+  <div class="row"><button class="pri" data-a="home">Fertig – zurück zu den Spielern</button></div>`;
+},
+pov(eid,ev,T){
+  const e2=v.e||eid,pid=v.id;T(pname(pid,e2));
+  const en=entries(e2).filter(e=>e.pid===pid);
+  const paid=mem['evs/'+e2+'/pay/'+pid];
+  const g=['g','e','s'].map(c=>{
+    const rows={};for(const e of en.filter(x=>x.c===c)){const k=e.n+'|'+e.p;(rows[k]=rows[k]||[]).push(e)}
+    const ks=Object.keys(rows);if(!ks.length)return '';
+    const s=sum(en.filter(x=>x.c===c));
+    return `<div class="grp"><h4><span>${CAT[c].pl}</span><span>${eur(s)}</span></h4>${ks.map(k=>{const r=rows[k],l=r[r.length-1];return `<div class="ln"><div><b>${r.length}× ${esc(l.n)}</b><br><small>je ${eur(l.p)}</small></div><b>${eur(r.length*l.p)}</b><button class="mini" aria-label="Einen ${esc(l.n)} entfernen" data-a="undo" data-doc="${esc(l.doc)}" data-id="${esc(l.id)}">−</button></div>`}).join('')}</div>`;
+  }).join('');
+  return `${g||'<div class="empty">Noch nichts gebucht.</div>'}
+  <div class="tot"><span>Gesamt</span><span>${eur(sum(en))}</span></div>
+  <div class="row"><button class="${paid&&paid.paid?'sec':'pri'}" data-a="paid" data-e="${esc(e2)}">${paid&&paid.paid?'✓ Bezahlt – wieder öffnen':'Als bezahlt markieren'}</button></div>
+  <p class="note">Mit „−“ wird jeweils ein Eintrag entfernt (Korrektur von Fehlbuchungen).</p>`;
+},
+sum(eid,ev,T){
+  const e2=v.e||eid;const E=mem['evs/'+e2];
+  T('Abendübersicht');
+  if(!E)return '<div class="empty">Kein Abend aktiv.</div>';
+  const en=entries(e2);
+  const ids=[...new Set([...players().map(p=>p.id),...en.map(e=>e.pid)])].filter(id=>en.some(e=>e.pid===id)||!v.e);
+  const rows=ids.map(id=>{const x=en.filter(e=>e.pid===id);return{id,n:pname(id,e2),g:sum(x.filter(e=>e.c==='g')),e:sum(x.filter(e=>e.c==='e')),s:sum(x.filter(e=>e.c==='s')),t:sum(x),paid:!!(mem['evs/'+e2+'/pay/'+id]||{}).paid}});
+  const tot=k=>r2(rows.reduce((s,r)=>s+r[k],0));
+  copyTxt=`Kegelabend ${E.name?E.name+' ':''}${fdate(E.date)}\n`+rows.map(r=>`${r.n}: ${p2(r.t)} € (Getränke ${p2(r.g)}, Essen ${p2(r.e)}, Strafen ${p2(r.s)})${r.paid?' – bezahlt':''}`).join('\n')+`\n----\nGesamt: ${p2(tot('t'))} € · davon Strafen (Kasse): ${p2(tot('s'))} €`;
+  return `${v.e&&v.e!==eid?`<p class="note">Früherer Abend: ${esc(E.name||'')} ${fdate(E.date)}</p>`:''}
+  <h2>${eur(tot('t'))} gesamt</h2>
+  <p class="note">Davon Strafen für die Kasse: <b>${eur(tot('s'))}</b> · Zeile antippen für Details</p>
+  <table><thead><tr><th>Spieler</th><th>Getränke</th><th>Essen</th><th>Strafen</th><th>Gesamt</th></tr></thead>
+  <tbody>${rows.map(r=>`<tr data-a="pov2" data-id="${esc(r.id)}" data-e="${esc(e2)}"><td>${r.paid?'<span class="pd">✓</span> ':''}${esc(r.n)}</td><td>${p2(r.g)}</td><td>${p2(r.e)}</td><td>${p2(r.s)}</td><td><b>${p2(r.t)}</b></td></tr>`).join('')}</tbody>
+  <tfoot><tr><td>Summe</td><td>${p2(tot('g'))}</td><td>${p2(tot('e'))}</td><td>${p2(tot('s'))}</td><td>${p2(tot('t'))}</td></tr></tfoot></table>
+  <p class="note">✓ = bezahlt. Beträge in Euro.</p>
+  <div class="row"><button class="pri" data-a="copy">Als Text kopieren (für WhatsApp)</button></div>
+  <div id="cpbox"></div>`;
+},
+hist(eid,ev,T){
+  T('Frühere Abende');
+  const l=evs();
+  return l.length?`<div class="lst">${l.map(e=>{const s=sum(entries(e.id));return `<button class="sec" style="justify-content:space-between" data-a="old" data-e="${esc(e.id)}"><span>${fdate(e.date)} ${esc(e.name||'')}${e.id===eid?' (aktuell)':''}</span><span>${eur(s)}</span></button>`}).join('')}</div>`:'<div class="empty">Noch keine Abende.</div>';
+},
+set(eid,ev,T){
+  T('Einstellungen');
+  const tb=[['players','Spieler'],['menu','Preisliste'],['ev','Abend']];
+  let h=`<div class="seg">${tb.map(([k,l])=>`<button data-a="tab" data-t="${k}" aria-pressed="${tab===k}">${l}</button>`).join('')}</div>`;
+  if(tab==='players'){
+    const ps=players();
+    h+=`<div class="form" style="grid-template-columns:minmax(0,1fr) auto"><input id="np" placeholder="Name des Spielers" enterkeyhint="done"><button class="pri" data-a="addp">Hinzufügen</button></div>
+    <h3>${ps.length} Spieler</h3><div class="lst">${ps.map((p,i)=>`<div class="li" style="grid-template-columns:minmax(0,1fr) auto auto auto"><input value="${esc(p.name)}" data-f="pn" data-id="${esc(p.id)}" aria-label="Name"><button class="mini" data-a="mv" data-id="${esc(p.id)}" data-d="-1" aria-label="nach oben" ${i?'':'disabled'}>↑</button><button class="mini" data-a="mv" data-id="${esc(p.id)}" data-d="1" aria-label="nach unten" ${i<ps.length-1?'':'disabled'}>↓</button><button class="dng" data-a="delp" data-id="${esc(p.id)}" data-confirm>Entfernen</button></div>`).join('')}</div>
+    <p class="note">Entfernte Spieler bleiben in früheren Abrechnungen erhalten.</p>`;
+  }
+  if(tab==='menu'){
+    const items=menu(mcat);
+    h+=`<div class="seg">${['g','e','s'].map(c=>`<button data-a="mcat" data-c="${c}" aria-pressed="${mcat===c}">${CAT[c].pl}</button>`).join('')}</div>`;
+    if(mcat==='s'&&!items.length)h+=`<div class="row" style="margin-top:0"><button class="sec" data-a="preset">Typische Strafen vorschlagen</button></div>`;
+    h+=`<h3>${CAT[mcat].l} hinzufügen</h3><div class="form"><input id="mn" placeholder="Bezeichnung" enterkeyhint="next"><input id="mp" inputmode="decimal" placeholder="Preis €" enterkeyhint="done"><button class="pri" data-a="addm">+</button></div>
+    <h3>${items.length} ${CAT[mcat].pl}</h3><div class="lst">${items.map(m=>`<div class="li"><input value="${esc(m.n)}" data-f="mn" data-id="${esc(m.id)}" aria-label="Bezeichnung"><input value="${p2(m.p)}" inputmode="decimal" data-f="mp" data-id="${esc(m.id)}" aria-label="Preis"><button class="dng" data-a="delm" data-id="${esc(m.id)}" data-confirm>✕</button></div>`).join('')}</div>`;
+  }
+  if(tab==='ev'){
+    if(ev)h+=`<h3>Aktueller Abend</h3><div class="li p2" style="grid-template-columns:minmax(0,1fr) minmax(0,1fr)"><input value="${esc(ev.name||'')}" placeholder="Name des Abends" data-f="evn"><input type="date" value="${esc(ev.date)}" data-f="evd"></div>
+      <div class="row"><button class="dng" data-a="newev" data-confirm style="min-height:56px">Abend abschließen &amp; neuen beginnen</button></div>
+      <p class="note">Der aktuelle Abend bleibt unter „Frühere Abende“ erhalten.</p>`;
+    else h+=`<p class="note">Kein Abend aktiv – starte ihn auf der Startseite.</p>`;
+    h+=`<div class="row"><button class="sec" data-a="go" data-v="hist">Frühere Abende ansehen</button></div>
+    <h3>Datensicherung</h3><p class="note">Alle Daten liegen nur auf diesem Handy. Lade ab und zu eine Sicherung herunter – damit kannst du auch auf ein anderes Gerät umziehen.</p>
+    <div class="row" style="margin-top:0"><button class="sec" data-a="dl">Sicherung herunterladen</button><button class="dng" data-a="rest" data-confirm style="min-height:56px">Sicherung einspielen (ersetzt alles)</button></div>
+    <div class="row"><button class="sec" data-a="backup">Alle Daten als Text kopieren</button></div><div id="cpbox"></div>
+    <p class="note" style="margin-top:24px">Kegelabend Version ${APP_VERSION}</p>`;
+  }
+  return h;
+}
+};
+
+/* ---------- Aktionen ---------- */
+const nextO=c=>Math.max(0,...list(c).map(x=>x.o||0))+1;
+function addMenu(n,p,c){
+  const ex=list('menu').find(m=>m.c===c&&String(m.n).trim().toLowerCase()===n.trim().toLowerCase());
+  if(ex)put('menu/'+ex.id,{n:ex.n,p,c,o:ex.o||0});else put('menu/'+rid(),{n:n.trim(),p,c,o:nextO('menu')});
+}
+const A={
+  start(){document.activeElement&&document.activeElement.blur();const n=($('#evname')||{}).value||'';const id='e'+today().replace(/-/g,'')+rid().slice(-4);put('evs/'+id,{date:today(),name:n.trim(),t:Date.now()});put('meta/cur',{eid:id});toast('Abend gestartet – Gut Holz!')},
+  go(b){if(b.dataset.t)tab=b.dataset.t;if(b.dataset.c)mcat=b.dataset.c;go({s:b.dataset.v})},
+  home,
+  pl(b){go({s:'pl',id:b.dataset.id})},
+  pick(b){go({s:'pick',id:v.id,c:b.dataset.c})},
+  pov(){go({s:'pov',id:v.id})},
+  pov2(b){go({s:'pov',id:b.dataset.id,e:b.dataset.e})},
+  add(b){const m=mem['menu/'+b.dataset.id];if(m)addItem(v.id,{n:m.n,p:m.p,c:m.c})},
+  extra(){extra=true;focusId='xp';render()},
+  addx(){document.activeElement&&document.activeElement.blur();const n=($('#xn').value||'').trim()||CAT[v.c].l,p=num($('#xp').value);if(isNaN(p)){toast('Bitte einen gültigen Betrag eingeben.');return}addItem(v.id,{n,p,c:v.c});extra=false;render()},
+  undo(b){const d=mem[b.dataset.doc],it=d&&(d.items||[]).find(x=>x.id===b.dataset.id);removeEntry(b.dataset.doc,b.dataset.id);if(it)toast(it.n+' entfernt.',()=>{const d2=mem[b.dataset.doc]||{pid:d.pid,nm:d.nm,items:[]};put(b.dataset.doc,{...d2,items:[...(d2.items||[]),it]})})},
+  paid(b){const k='evs/'+b.dataset.e+'/pay/'+v.id;const cur=mem[k];put(k,{paid:!(cur&&cur.paid)})},
+  async copy(){await copyOut(copyTxt)},
+  async backup(){await copyOut(JSON.stringify(mem))},
+  old(b){vE=b.dataset.e;go({s:'sum',e:vE})},
+  tab(b){tab=b.dataset.t;render()},
+  mcat(b){mcat=b.dataset.c;render()},
+  addp(){const i=$('#np'),n=(i.value||'').trim();if(!n){i.focus();return}if(players().some(p=>p.name.toLowerCase()===n.toLowerCase())){toast(n+' gibt es schon.');return}i.value='';focusId='np';put('players/'+rid(),{name:n,o:nextO('players')})},
+  delp(b){const p=mem['players/'+b.dataset.id];if(p)put('players/'+b.dataset.id,{...p,off:true})},
+  mv(b){const ps=players(),i=ps.findIndex(p=>p.id===b.dataset.id),j=i+(+b.dataset.d);if(j<0||j>=ps.length)return;ps.forEach((p,k)=>{const o=k===i?j:k===j?i:k;if((p.o||0)!==o){const{id,...r}=p;put('players/'+id,{...r,o})}})},
+  addm(){const n=($('#mn').value||'').trim(),p=num($('#mp').value);if(!n){$('#mn').focus();return}if(isNaN(p)){toast('Bitte einen gültigen Preis eingeben.');$('#mp').focus();return}$('#mn').value='';$('#mp').value='';focusId='mn';addMenu(n,p,mcat)},
+  delm(b){put('menu/'+b.dataset.id,null)},
+  preset(){PRESET.forEach(([n,p])=>addMenu(n,p,'s'));toast('Strafen eingefügt – Beträge bei Bedarf anpassen.')},
+  newev(){put('meta/cur',{eid:''});vE='';home();toast('Abend abgeschlossen.')},
+  dl(){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify({app:'kegelabend',v:APP_VERSION,mem},null,1)],{type:'application/json'}));a.download='kegelabend-sicherung-'+today()+'.json';document.body.append(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000)},
+  rest(){$('#restore').click()}
+};
+async function copyOut(txt){
+  try{await navigator.clipboard.writeText(txt);toast('In die Zwischenablage kopiert.')}
+  catch(e){const b=$('#cpbox');if(b){b.innerHTML='<p class="note">Kopieren nicht erlaubt – Text markieren und kopieren:</p><textarea readonly></textarea>';const t=b.querySelector('textarea');t.value=txt;t.focus();t.select()}}
+}
+document.addEventListener('click',e=>{
+  const b=e.target.closest('[data-a]');if(!b||b.disabled)return;
+  if(b.hasAttribute('data-confirm')&&!b.dataset.armed){
+    b.dataset.armed=1;b.dataset.old=b.textContent;b.textContent='Sicher? Nochmal tippen';
+    setTimeout(()=>{if(b.isConnected){delete b.dataset.armed;b.textContent=b.dataset.old}},3500);return;
+  }
+  const f=A[b.dataset.a];if(f)f(b);
+});
+document.addEventListener('keydown',e=>{
+  if(e.key!=='Enter')return;const id=e.target.id;
+  if(id==='np')A.addp();else if(id==='mn')$('#mp').focus();else if(id==='mp')A.addm();else if(id==='xp'||id==='xn')A.addx();else if(id==='evname')A.start();
+});
+document.addEventListener('change',e=>{
+  const t=e.target,f=t.dataset.f;if(!f)return;const id=t.dataset.id;
+  if(f==='pn'){const p=mem['players/'+id],n=t.value.trim();if(p&&n&&n!==p.name)put('players/'+id,{...p,name:n})}
+  else if(f==='mn'){const m=mem['menu/'+id],n=t.value.trim();if(m&&n&&n!==m.n)put('menu/'+id,{...m,n})}
+  else if(f==='mp'){const m=mem['menu/'+id],p=num(t.value);if(!m)return;if(isNaN(p)){t.value=p2(m.p);toast('Ungültiger Preis.');return}if(p!==m.p)put('menu/'+id,{...m,p})}
+  else if(f==='evn'||f==='evd'){const eid=curId(),ev=mem['evs/'+eid];if(!ev)return;const k=f==='evn'?'name':'date';const val=t.value.trim();if(k==='date'&&!val)return;if(val!==ev[k])put('evs/'+eid,{...ev,[k]:val})}
+});
+
+/* ---------- Sicherung einspielen ---------- */
+$('#restore').addEventListener('change',async e=>{
+  const f=e.target.files&&e.target.files[0];e.target.value='';if(!f)return;
+  try{
+    const o=JSON.parse(await f.text());const m=o&&o.mem?o.mem:o;
+    if(!m||typeof m!=='object'||Array.isArray(m)||!Object.keys(m).every(k=>/^[\w.~:@+-]+(\/[\w.~:@+-]+)+$/.test(k)))throw 0;
+    mem=m;persist();home();toast('Sicherung eingespielt.');
+  }catch(x){toast('Diese Datei ist keine gültige Kegelabend-Sicherung.')}
+});
+
+/* ---------- Start ---------- */
+render();setSync();
+if('serviceWorker' in navigator&&location.protocol!=='file:')navigator.serviceWorker.register('sw.js').catch(()=>{});
+}
+</script>
+</body>
+</html>
