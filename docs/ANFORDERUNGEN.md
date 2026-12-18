@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Stand | 18.12.2026 |
-| Bezieht sich auf | Version 1.1.0 |
+| Bezieht sich auf | Version 1.1.0, mit Planung für 1.2.0 (Abschnitt 5.9) |
 | Entstehung | Nachträglich erstellt (Reverse Engineering) aus dem Entwicklungs-Chat und dem Quellcode |
 
 ## 1. Zweck
@@ -136,6 +136,42 @@ Die vorgeschlagenen Strafen sind Annahmen und sollen an den Katalog des Clubs an
 | F-74 | Vom Club trennen; das Handy behält die Daten und bucht wieder nur für sich. | E | ✅ (1.1.0) |
 | F-75 | Ohne eingetragene Firebase-Zugangsdaten bleibt der Club-Bereich mit Hinweis auf die Einrichtung gesperrt; die App verhält sich wie 1.0.0. | E | ✅ (1.1.0) |
 
+### 5.9 Konten und Rollen (geplant für 1.2.0)
+
+Festgelegt am 18.12.2026 vom Auftraggeber. Umsetzung erst, wenn das echte Firebase-Projekt eingerichtet ist (O-05).
+
+**Grundsatz:** Jedes Mitglied meldet sich nach Einladung mit einem eigenen Konto an. Der Zugang per reinem Club-Code entfällt.
+
+| ID | Anforderung | Q | Status |
+|---|---|---|---|
+| F-80 | Anmeldung mit eigenem Konto (E-Mail und Passwort), inkl. „Passwort vergessen“. Man bleibt angemeldet, auch offline. | A | ⏳ |
+| F-81 | Beitritt nur per Einladung. Einladungen erzeugt der Admin; sie sind befristet (Vorschlag: 7 Tage) und lassen sich zurückziehen. | A | ⏳ |
+| F-82 | Rollen: **Admin**, **Kassenwart**, **Schriftführer**, **Mitglied**. Jedes Konto hat genau eine Rolle. | A | ⏳ |
+| F-83 | Jedes Konto ist mit genau einem Spieler verknüpft („das bin ich“). | E | ⏳ |
+| F-84 | **Mitglied** bucht nur für den eigenen Spieler und kann keine Buchungen löschen. | A | ⏳ |
+| F-85 | **Schriftführer** bucht und löscht Buchungen für alle Spieler. | A | ⏳ |
+| F-86 | Jede Buchung speichert, wer sie eingetragen hat. | E | ⏳ |
+| F-87 | Admin verwaltet Mitglieder: Liste, Rolle ändern, entfernen. Entfernte verlieren sofort den Zugriff, auch auf bereits angemeldeten Handys. | E | ⏳ |
+| F-88 | Die Rechte prüft die Datenbank selbst (`firestore.rules`), nicht nur die App. Ohne kostenpflichtige Server-Funktionen (kostenloser Firebase-Tarif). | E | ⏳ |
+| F-89 | Umstieg vom Club-Code: Wer den Club angelegt hat, wird erster Admin und lädt die anderen ein. Bestehende Daten bleiben erhalten. | E | ⏳ |
+
+**Rechte je Rolle.** ✔ = festgelegt, V = Vorschlag, noch zu bestätigen (siehe O-08).
+
+| Recht | Mitglied | Schriftführer | Kassenwart | Admin |
+|---|---|---|---|---|
+| Alles ansehen (Abende, Übersichten, Preisliste) | V | V | V | V |
+| Für sich selbst buchen | ✔ | ✔ | V | V |
+| Für andere buchen | – ✔ | ✔ | V | V |
+| Buchungen löschen / korrigieren | – ✔ | ✔ (alle) | V | V |
+| Abend starten, umbenennen, abschließen | V – | V ✔ | V – | V ✔ |
+| Spieler anlegen, umbenennen, entfernen | V – | V ✔ | V – | V ✔ |
+| Preisliste und Strafenkatalog pflegen | V – | V – | V ✔ | V ✔ |
+| „Bezahlt“ markieren | V – | V – | V ✔ | V ✔ |
+| Abrechnung kopieren | V ✔ | V ✔ | V ✔ | V ✔ |
+| Mitglieder einladen, Rollen ändern, entfernen | V – | V – | V – | V ✔ |
+
+Bei „V“ zeigt das Zeichen dahinter den Vorschlag (✔ darf, – darf nicht).
+
 ## 6. Nicht-funktionale Anforderungen
 
 ### 6.1 Bedienbarkeit (höchste Priorität)
@@ -246,6 +282,8 @@ Die Aufteilung der Buchungen nach Gerät stammt aus der Claude-Version mit Abgle
 | O-05 | Firebase-Projekt einrichten | Code für den Abgleich ist fertig und mit dem Firebase-Emulator getestet (zwei Handys, live, offline, gleichzeitig). Es fehlt das echte Firebase-Projekt; Anleitung in `docs/FIREBASE-EINRICHTUNG.md`. |
 | O-06 | Alte Abende löschen | Gibt es noch nicht. |
 | O-07 | Sicherungserinnerung | Die App erinnert nicht von selbst an eine Sicherung. |
+| O-08 | Rechte offen (5.9) | Zu bestätigen: (1) Rechte des Kassenwarts – Vorschlag: Preise pflegen und „bezahlt“ markieren, sonst wie Mitglied. (2) Wer Abende startet/abschließt und Spieler verwaltet – Vorschlag: Schriftführer und Admin. (3) Darf ein Mitglied eine eigene Fehlbuchung in den ersten 5 Sekunden mit „Rückgängig“ zurücknehmen? Vorschlag: ja, sonst muss jeder Fehltipp über den Schriftführer laufen. (4) Hat der Admin alle Rechte? Vorschlag: ja. (5) Wer bucht am Abend für Gäste oder Mitglieder ohne Handy? Vorschlag: Schriftführer. |
+| O-09 | Datenschutz Konten | Mit Konten liegen zusätzlich die E-Mail-Adressen bei Google Firebase. Kurzer Hinweis an die Mitglieder nötig. |
 
 ## 12. Versionierung und Auslieferung
 
