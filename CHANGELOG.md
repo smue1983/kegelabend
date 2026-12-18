@@ -1,5 +1,15 @@
 # Änderungen
 
+## 1.6.0 – 2026-12-18
+
+- **Preise per Foto einlesen (über die Claude-App):** Mehr › Preisliste › „📷 Preise per Foto einlesen“. Die App kopiert einen fertigen Auftrag und öffnet Claude; dort das Foto der Speisekarte (oder des Strafenkatalogs) anhängen. Die Antwort kopieren, in der App einfügen, Liste prüfen (Name, Preis, Kategorie, einzelne Einträge weglassen) und übernehmen. Vorhandene Einträge bekommen den neuen Preis, die Vorschau zeigt alt → neu. Funktioniert auch mit abgetippten Listen.
+- **Kopfzeile:** Ist alles gespeichert, steht oben rechts nur noch der grüne Punkt. Titel und Datum werden nicht mehr abgeschnitten.
+- **Preis-Kacheln:** Lange Bezeichnungen werden an Silbengrenzen getrennt statt mitten im Wort; auf kleinen Handys kompaktere Kacheln.
+- **Kasse:** Entfernte Spieler mit offenem Betrag bleiben in „Stand je Mitglied“ sichtbar (mit „entfernt“) und können weiter Zahlungen bekommen.
+- **Abend:** Gast-Kacheln zeigen im Kompaktmodus den vollen Namen (gestrichelter Rahmen = Gast). Abendübersicht mit kürzeren Knöpfen „🏆 Punkte“ und „💬 WhatsApp“.
+- **Termine:** Ohne Antworten steht nur „Noch keine Antworten.“ statt drei leerer Zeilen.
+- Fehler behoben: Der Einladungstext nannte einen veralteten Weg („Einstellungen → Gemeinsam“); jetzt „Mehr → Gemeinsam buchen (Club)“. Der Tipp auf dem Startbildschirm verweist auf „Mehr“ statt „Einstellungen“.
+
 ## 1.5.0 – 2026-12-18
 
 - **Abend auf einen Blick:** Ab 7 Spielern zeigt der Abend-Bildschirm kompakte Kacheln in drei Spalten. Bis etwa 15 Spieler passt alles ohne Scrollen auf ein Handy.

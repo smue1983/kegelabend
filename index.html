@@ -23,6 +23,7 @@ header small{display:block;font-weight:400;font-size:13px;opacity:.8}
 #back{background:#ffffff26;color:inherit;border:0;min-width:52px;min-height:44px;border-radius:12px;font-size:22px;font-weight:800}
 #sync{font-size:13px;display:flex;align-items:center;gap:6px;white-space:nowrap;opacity:.9}
 #sync i{width:10px;height:10px;border-radius:50%;background:#9a8;display:inline-block}
+#sync.ok span{display:none}
 main{max-width:900px;margin:0 auto;padding:16px 12px calc(110px + env(safe-area-inset-bottom))}
 nav#nav{position:fixed;left:0;right:0;bottom:0;z-index:6;background:var(--card);border-top:1px solid var(--line);box-shadow:0 -2px 12px #1b24340f;display:grid;grid-template-columns:repeat(5,1fr);gap:2px;padding:6px 4px calc(6px + env(safe-area-inset-bottom))}
 nav#nav button{background:transparent;color:var(--mut);min-height:58px;font-size:12px;font-weight:600;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;border-radius:14px}
@@ -49,7 +50,7 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 .c-g{background:linear-gradient(135deg,#f5a524,#f08c00)}.c-e{background:linear-gradient(135deg,#1cb89e,#12a08a)}.c-s{background:linear-gradient(135deg,#ef5a72,#e0344f)}.c-o{background:linear-gradient(135deg,var(--wal2),var(--wal))}
 .big{font-size:40px;font-weight:800;line-height:1}
 .it{position:relative;background:var(--card);color:var(--ink);border:2px solid var(--line);border-left:8px solid var(--cc,var(--amb));min-height:84px;padding:10px 12px;text-align:left;display:flex;flex-direction:column;justify-content:space-between;box-shadow:var(--sh)}
-.it b{font-size:18px;line-height:1.15;overflow-wrap:anywhere;padding-right:34px}
+.it b{font-size:18px;line-height:1.15;overflow-wrap:break-word;hyphens:auto;-webkit-hyphens:auto;padding-right:34px}
 .it span{color:var(--mut)}
 .it em{position:absolute;top:8px;right:8px;font-style:normal;background:var(--cc,var(--amb));color:#fff;border-radius:99px;min-width:28px;height:28px;display:grid;place-items:center;font-weight:800;font-size:14px;padding:0 6px}
 .row{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}
@@ -103,6 +104,10 @@ tfoot td{font-weight:800;border-bottom:0;font-size:18px}
 .grid.cmp .pl .amt{font-size:15px}
 .grid.cmp .pl.me{border-color:var(--wal)}
 h2.cmp{font-size:20px;margin:0 0 10px}
+.imp{display:grid;grid-template-columns:auto minmax(0,1fr) 76px auto;gap:6px;align-items:center;padding:6px 0;border-bottom:1px solid var(--line)}
+.imp input{min-height:44px;padding:6px 8px}.imp.off input{opacity:.45}.imp .tg{min-width:44px;padding:0 8px}.imp .badge{min-width:72px}.imp small{grid-column:2/5;color:var(--mut);margin-top:-4px}
+textarea.big{min-height:150px;width:100%;font:inherit;font-size:15px}
+.step{display:flex;gap:10px;align-items:flex-start;margin:14px 0 6px}.step b.n{flex:none;width:28px;height:28px;border-radius:50%;background:var(--wal);color:#fff;display:grid;place-items:center;font-size:15px}
 .row.tri{flex-wrap:nowrap;margin-top:12px}.row.tri>button{flex:1 1 0;min-width:0;padding-left:4px;padding-right:4px;white-space:nowrap}
 .bdl{display:flex;align-items:center;gap:8px;color:var(--mut);margin:-2px 0 6px}
 .bdl input{max-width:220px;min-height:40px}
@@ -157,7 +162,7 @@ label.f{display:block;font-size:14px;color:var(--mut);margin:12px 0 4px}
 .hlp .tip{background:var(--bg);border-left:4px solid var(--amb);border-radius:8px;padding:8px 12px;margin:10px 0;font-size:15px}
 .hlp .who{margin-top:10px}
 textarea.n{font:inherit;font-size:16px;min-height:90px}
-@media(max-width:600px){h2{font-size:24px}.tile{min-height:104px;font-size:21px}.form,.li{grid-template-columns:minmax(0,1fr) 90px auto}th,td{padding:10px 5px;font-size:14px}}
+@media(max-width:600px){h2{font-size:24px}.it{min-height:72px;padding:8px 10px}.it b{font-size:16px;padding-right:22px}.tile{min-height:104px;font-size:21px}.form,.li{grid-template-columns:minmax(0,1fr) 90px auto}th,td{padding:10px 5px;font-size:14px}}
 @media(prefers-reduced-motion:reduce){#toast{transition:none}}
 </style>
 </head>
@@ -187,7 +192,7 @@ const ROLES={admin:'Admin',kasse:'Kassenwart',schrift:'Schriftführer',mitglied:
 const UNDO_MS=5000;
 
 /* ---------- Speicher: sofort lokal, im Club zusätzlich per Firebase ---------- */
-const APP_VERSION='1.5.0';
+const APP_VERSION='1.6.0';
 const LS='kegelabend.v1';
 let mem={},storeOk=true,dev='',club='',pend={},uid='',acct=false;
 try{const o=JSON.parse(localStorage.getItem(LS)||'{}');mem=o.mem||{};dev=o.dev||'';club=o.club||'';pend=o.pend||{};uid=o.uid||'';acct=!!o.acct}catch(e){storeOk=false}
@@ -322,7 +327,7 @@ function setSync(){
   else if(syncState!=='on'){t='verbinde …';c='#9a8'}
   else if(n||inflight){t='gleicht ab …';c='#d9a400'}
   else{t='abgeglichen';c='#5cc27f'}
-  const sp=$('#sync span');if(!sp)return;sp.textContent=t;$('#sync i').style.background=c;
+  const sp=$('#sync span');if(!sp)return;sp.textContent=t;$('#sync i').style.background=c;const ok=/^(gespeichert|angemeldet|abgeglichen)$/.test(t);$('#sync').classList.toggle('ok',ok);$('#sync').title=t;
 }
 const ALPH='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 const newCode=(n=12)=>{const a=new Uint32Array(n);crypto.getRandomValues(a);return [...a].map(x=>ALPH[x%ALPH.length]).join('')};
@@ -439,7 +444,7 @@ function dateCard(d){
   const open=showAll['d'+d.id],all=can.dates();
   return `<div class="card"><h4>${wday(d.d)} ${fdate(d.d)}${d.time?' · '+esc(d.time):''}</h4><b>${esc(d.title||'Termin')}</b>${d.place?' · '+esc(d.place):''}
   ${mine&&mem['players/'+mine]?`<p class="note" style="margin:8px 0 0">${esc(pname(mine))}, bist du dabei?</p>${btns(mine)}`:club?'':`<p class="note">Antworten unter „Für andere eintragen“.</p>`}
-  <p class="note">✓ ${nm('y')}<br>? ${nm('m')}<br>✗ ${nm('n')}</p>
+  <p class="note">${Object.keys(R).some(k=>mem['players/'+k])?`✓ ${nm('y')}<br>? ${nm('m')}<br>✗ ${nm('n')}`:'Noch keine Antworten.'}</p>
   ${all?`<button class="sec" style="width:100%" data-a="more" data-k="d${esc(d.id)}">${open?'Zuklappen':'Für andere eintragen / löschen'}</button>${open?ps.map(p=>`<div style="margin-top:10px"><b>${esc(p.name)}</b>${btns(p.id)}</div>`).join('')+`<div class="row"><button class="dng" data-a="ddel" data-id="${esc(d.id)}" data-confirm>Termin löschen</button></div>`:''}`:''}</div>`;
 }
 function closeEv(eid){
@@ -529,7 +534,7 @@ function toast(msg,undo){
 }
 
 /* ---------- Ansichten ---------- */
-let gOpen=false,v={s:'home'},tab='players',mcat='g',vE='',extra=false,copyTxt='',acc='login',lastInv=null,fForm=null,showAll={},stY=String(new Date().getFullYear());
+let impS={},gOpen=false,v={s:'home'},tab='players',mcat='g',vE='',extra=false,copyTxt='',acc='login',lastInv=null,fForm=null,showAll={},stY=String(new Date().getFullYear());
 const stack=[];
 function go(n){stack.push(v);v=n;extra=false;copyTxt='';window.scrollTo(0,0);render()}
 function back(){v=stack.pop()||{s:'home'};extra=false;copyTxt='';render()}
@@ -555,7 +560,7 @@ function render(){
   if(focusId){const f=document.getElementById(focusId);focusId='';f&&f.focus()}
   setSync();
 }
-const NAVOF={kasse:'kasse',fm:'kasse',fadd:'kasse',termine:'termine',dadd:'termine',stat:'stat',mehr:'mehr',set:'mehr',help:'mehr',polls:'mehr',cfg:'mehr',hist:'mehr'};
+const NAVOF={imp:'mehr',kasse:'kasse',fm:'kasse',fadd:'kasse',termine:'termine',dadd:'termine',stat:'stat',mehr:'mehr',set:'mehr',help:'mehr',polls:'mehr',cfg:'mehr',hist:'mehr'};
 let focusId='',armed={};
 const armKey=b=>[b.dataset.a,b.dataset.id||'',b.dataset.e||''].join('|');
 function arm(b){b.dataset.armed=1;b.dataset.old=b.textContent;b.textContent='Sicher? Nochmal tippen'}
@@ -579,16 +584,16 @@ home(eid,ev,T){
     <div class="row"><input id="evname" placeholder="Name (optional), z. B. Weihnachtskegeln"></div>
     <div class="row"><button class="pri" data-a="start">Abend vom ${fdate(today())} starten</button></div>`
     :`<p class="note">Es läuft noch kein Abend. Den startet der Schriftführer.</p>`}</div>
-    ${ps.length||!can.evs()?'':'<p class="note" style="text-align:center">Tipp: Spieler und Preise legst du unter Einstellungen an.</p>'}
+    ${ps.length||!can.evs()?'':'<p class="note" style="text-align:center">Tipp: Spieler und Preise legst du unter Mehr an.</p>'}
     ${nd?`<h3>Nächster Termin</h3><div class="card" data-a="nav" data-v="termine" style="cursor:pointer"><b>${wday(nd.d)} ${fdate(nd.d)}${nd.time?' · '+esc(nd.time):''}</b> ${esc(nd.title||'')}<p class="note" style="margin:4px 0 0">${rsvpCount(nd.id)}</p></div>`:''}
     ${bs.length?`<h3>Geburtstage</h3>${bs.map(b=>`<div class="card">🎂 <b>${esc(b.p.name)}</b> – ${b.diff===0?'heute':b.diff===1?'morgen':'am '+fdate(b.d)}${b.age?' ('+b.age+')':''}</div>`).join('')}`:''}
     <div class="row"><button class="sec" data-a="go" data-v="help">📘 Anleitung</button>${evs().length?'<button class="sec" data-a="go" data-v="hist">Frühere Abende</button>':''}</div>`}
   const en=entries(eid),me=myPid();
   const order=me?[...ps.filter(p=>p.id===me),...ps.filter(p=>p.id!==me)]:ps;
   const S=liveSum(eid),guests=ev.guests||[],bd=bdSinceLast();
-  const tile=(id,name,cls)=>{const t=(S[id]||{}).t||0,pts=(ev.pts||{})[id];return `<button class="pl${cls}" data-a="pl" data-id="${esc(id)}"><span class="tp"><span class="av" aria-hidden="true">${esc(ini(name))}</span><b>${esc(name)}${id===me?' <small>(ich)</small>':''}</b></span><span class="amt${t?'':' z'}">${eur(t)}${pts?` <small>· ${pts} P.</small>`:''}</span></button>`};
+  const tile=(id,name,cls)=>{const t=(S[id]||{}).t||0,pts=(ev.pts||{})[id];return `<button class="pl${cls}" data-a="pl" data-id="${esc(id)}"><span class="tp"><span class="av" aria-hidden="true">${esc(ini(name))}</span><b>${esc(name)}${id===me?' <small>(ich)</small>':''}${cls===' gst'?' <small>(Gast)</small>':''}</b></span><span class="amt${t?'':' z'}">${eur(t)}${pts?` <small>· ${pts} P.</small>`:''}</span></button>`};
   const cmp=ps.length+guests.length>6?' cmp':'';
-  const body=ps.length||guests.length?`<div class="grid${cmp}">${order.map(p=>tile(p.id,p.name,p.id===me?' me':'')).join('')}${guests.map(g=>tile(g.id,g.name+' (Gast)',' gst')).join('')}</div>`
+  const body=ps.length||guests.length?`<div class="grid${cmp}">${order.map(p=>tile(p.id,p.name,p.id===me?' me':'')).join('')}${guests.map(g=>tile(g.id,g.name,' gst')).join('')}</div>`
    :`<div class="empty"><p>Noch keine Spieler angelegt.</p>${can.evs()?'<button class="pri" data-a="go" data-v="set" data-t="players">Spieler anlegen</button>':''}</div>`;
   return `${bd.length?`<div class="card">🎂 Geburtstag seit dem letzten Abend: <b>${bd.map(p=>esc(p.name)).join(', ')}</b></div>`:''}
   <h2 class="${cmp.trim()}">${can.evs()||!club?'Wer bestellt?':'Kegelabend'}</h2>${body}
@@ -619,7 +624,7 @@ pick(eid,ev,T){
   const cnt0=m=>en.filter(e=>e.n===m.n&&e.c===c).length;
   const cnt=cnt0;
   return `${whoBar(pid,en,CAT[c].l)}${items.length?`<div class="grid">${items.map(m=>{const k=cnt(m);return `<button class="it" style="--cc:${CC[c]}" data-a="add" data-id="${esc(m.id)}"><b>${esc(m.n)}</b><span>${eur(m.p)}</span>${k?`<em>${k}×</em>`:''}</button>`}).join('')}</div>`
-    :`<div class="empty"><p>Noch keine ${CAT[c].pl} in der Preisliste.</p>${can.menu()?`<button class="sec" data-a="go" data-v="set" data-t="menu" data-c="${c}">Preisliste öffnen</button>`:''}</div>`}
+    :`<div class="empty"><p>Noch keine ${CAT[c].pl} in der Preisliste.</p>${can.menu()?`<button class="sec" data-a="go" data-v="set" data-t="menu" data-c="${c}">Preisliste öffnen</button> <button class="sec" data-a="go" data-v="imp">📷 Per Foto einlesen</button>`:''}</div>`}
   ${extra?`<h3>${c==='s'?'Andere Strafe':'Freier Eintrag'}</h3><div class="form"><input id="xn" placeholder="Bezeichnung" value="${c==='s'?'Strafe':''}"><input id="xp" inputmode="decimal" placeholder="Betrag €"><button class="pri" data-a="addx">Buchen</button></div>`
     :`<div class="row"><button class="sec" data-a="extra">${c==='s'?'Andere Strafe / Betrag …':'Anderer Artikel / Betrag …'}</button></div>`}
   <div class="row"><button class="pri" data-a="home">Fertig – zurück zu den Spielern</button></div>`;
@@ -661,7 +666,7 @@ sum(eid,ev,T){
   <tfoot><tr><td>Summe</td><td>${p2(tot('g'))}</td><td>${p2(tot('e'))}</td><td>${p2(tot('s'))}</td><td>${p2(tot('t'))}</td></tr></tfoot></table></div>
   ${gs.length?`<p class="note">Gäste zahlen direkt: ${gs.map(g=>esc(g.name)+' '+eur(rows.find(r=>r.id===g.id).t)).join(' · ')}</p>`:''}
   ${E.note?`<div class="card"><b>Notiz</b><p style="margin:4px 0 0;white-space:pre-wrap">${esc(E.note)}</p></div>`:''}
-  <div class="row"><button class="sec" data-a="go" data-v="att" data-e="${esc(e2)}">🏆 Anwesenheit &amp; Punkte</button><button class="sec" data-a="copy">Als Text kopieren (WhatsApp)</button></div>
+  <div class="row"><button class="sec" data-a="go" data-v="att" data-e="${esc(e2)}">🏆 Punkte</button><button class="sec" data-a="copy">💬 WhatsApp</button></div>
   ${E.closed?`<p class="note"><span class="badge">✓ abgerechnet</span> Die Beträge stehen im Kassenbuch.</p>${can.kasse()?`<div class="row"><button class="dng" data-a="reopen" data-e="${esc(e2)}" data-confirm style="min-height:56px">Abend wieder öffnen</button></div>`:''}`
    :can.kasse()?`<div class="row"><button class="pri" data-a="close" data-e="${esc(e2)}" data-confirm>Abend abrechnen &amp; abschließen</button></div><p class="note">Bucht je Mitglied ${esc(catTxt)}${+C.absent>0?' und '+eur(C.absent)+' Fehlstrafe für Abwesende':''} als offenen Betrag ins Kassenbuch. Gäste bleiben außen vor.</p>`
    :'<p class="note">Abrechnen und abschließen kann nur der Kassenwart.</p>'}
@@ -689,6 +694,7 @@ set(eid,ev,T){
     if(!can.menu())h+=`<p class="note">Die Preisliste pflegen Kassenwart und Admin.</p><div class="grp">${items.map(m=>`<div class="ln"><span>${esc(m.n)}</span><b>${eur(m.p)}</b><span></span></div>`).join('')||'<p class="note">Leer.</p>'}</div>`;
     else{
       if(mcat==='s'&&!items.length)h+=`<div class="row" style="margin-top:0"><button class="sec" data-a="preset">Typische Strafen vorschlagen</button></div>`;
+      h+=`<div class="row" style="margin-top:0"><button class="sec" data-a="go" data-v="imp">📷 Preise per Foto einlesen (mit Claude)</button></div>`;
       h+=`<h3>${CAT[mcat].l} hinzufügen</h3><div class="form"><input id="mn" placeholder="Bezeichnung" enterkeyhint="next"><input id="mp" inputmode="decimal" placeholder="Preis €" enterkeyhint="done"><button class="pri" data-a="addm">+</button></div>
       <h3>${items.length} ${CAT[mcat].pl}</h3><div class="lst">${items.map(m=>`<div class="li"><input value="${esc(m.n)}" data-f="mn" data-id="${esc(m.id)}" aria-label="Bezeichnung"><input value="${p2(m.p)}" inputmode="decimal" data-f="mp" data-id="${esc(m.id)}" aria-label="Preis"><button class="dng" data-a="delm" data-id="${esc(m.id)}" data-confirm>✕</button></div>`).join('')}</div>`;
     }
@@ -714,7 +720,7 @@ kasse(eid,ev,T){
   T('Kasse');
   const yr=String(new Date().getFullYear()),K=kasseStat(yr),ps=players();
   const fees=+cfg().fee||0,ym=today().slice(0,7),feeDone=list('fin').some(f=>f.src==='fee'&&f.ym===ym);
-  const offen=ps.map(p=>({p,b:balance(p.id)}));
+  const offen=[...ps,...list('players').filter(p=>p.off&&balance(p.id)!==0)].map(p=>({p,b:balance(p.id)}));
   const sumOff=r2(offen.reduce((a,x)=>a+Math.max(0,x.b),0));
   const F=fin(),shown=showAll.fin?F:F.slice(0,25);
   return `${myCard()}
@@ -722,7 +728,7 @@ kasse(eid,ev,T){
   ${can.kasse()?`<div class="row" style="margin-top:0"><button class="pri" data-a="fnew" data-k="pay">Zahlung erfassen</button><button class="sec" data-a="fnew" data-k="out">Ausgabe / Einnahme …</button></div>
   ${fees>0&&!feeDone?`<div class="row"><button class="sec" data-a="fee" data-confirm>Beitrag ${MON[+ym.slice(5)-1]} buchen (${ps.length} × ${eur(fees)})</button></div>`:''}`:'<p class="note">Buchungen macht der Kassenwart. Du siehst hier alles nur lesend.</p>'}
   <h3>Stand je Mitglied</h3>${can.kasse()&&ps.length?'<p class="note" style="margin-top:-4px">Namen antippen, um eine Zahlung zu erfassen.</p>':''}
-  ${ps.length?`<div class="grp">${offen.sort((a,b)=>b.b-a.b).map(x=>`<div class="ln two" ${can.kasse()?'data-a="fnew" data-k="pay"':'data-a="go" data-v="fm"'} data-id="${esc(x.p.id)}" style="cursor:pointer"><b>${esc(x.p.name)}</b>${balTxt(x.b)}</div>`).join('')}</div>`:'<div class="empty">Noch keine Spieler.</div>'}
+  ${ps.length?`<div class="grp">${offen.sort((a,b)=>b.b-a.b).map(x=>`<div class="ln two" ${can.kasse()?'data-a="fnew" data-k="pay"':'data-a="go" data-v="fm"'} data-id="${esc(x.p.id)}" style="cursor:pointer"><b>${esc(x.p.name)}${x.p.off?' <small class="note">(entfernt)</small>':''}</b>${balTxt(x.b)}</div>`).join('')}</div>`:'<div class="empty">Noch keine Spieler.</div>'}
   <h3>Kassenbuch</h3>
   ${F.length?`<div class="grp">${shown.map(finLine).join('')}</div>${F.length>25&&!showAll.fin?'<button class="sec" style="width:100%" data-a="more" data-k="fin">Alle '+F.length+' Buchungen zeigen</button>':''}`:'<div class="empty">Noch keine Buchungen. Abende landen hier, sobald der Kassenwart sie abrechnet.</div>'}`;
 },
@@ -739,7 +745,7 @@ fadd(eid,ev,T){
   const sug=needP&&f.pid&&f.k==='pay'?Math.max(0,balance(f.pid)):0;
   return `<div class="seg">${['pay','cr','ch','in','out'].map(k=>`<button data-a="fk" data-k="${k}" aria-pressed="${f.k===k}">${FK[k]}</button>`).join('')}</div>
   <p class="note">${{pay:'Mitglied hat Geld an die Kasse gezahlt – senkt den offenen Betrag, erhöht den Kassenstand.',cr:'Mitglied bekommt etwas gutgeschrieben – senkt den offenen Betrag, ohne Geldfluss.',ch:'Mitglied schuldet etwas (z. B. Ausflug) – erhöht den offenen Betrag.',in:'Geld kommt in die Kasse, das keinem Mitglied zugeordnet ist (z. B. Gast, Spende, Geldspiel).',out:'Geld geht aus der Kasse (z. B. Bahnmiete, Wirt, Ausflug).'}[f.k]}</p>
-  ${needP?`<label class="f" for="fp">Mitglied</label><select id="fp" data-f="fp">${opt('','– wählen –',f.pid||'')}${players().map(p=>opt(p.id,p.name,f.pid||'')).join('')}</select>`:''}
+  ${needP?`<label class="f" for="fp">Mitglied</label><select id="fp" data-f="fp">${opt('','– wählen –',f.pid||'')}${players().map(p=>opt(p.id,p.name,f.pid||'')).join('')}${list('players').filter(p=>p.off&&(p.id===f.pid||balance(p.id)!==0)).map(p=>opt(p.id,p.name+' (entfernt)',f.pid||'')).join('')}</select>`:''}
   <label class="f" for="fa">Betrag in €</label><input id="fa" inputmode="decimal" placeholder="0,00" value="${f.a!=null?p2(f.a):sug?p2(sug):''}">
   ${sug?`<p class="note">Vorgeschlagen: der komplette offene Betrag.</p>`:''}
   <label class="f" for="fd">Datum</label><input id="fd" type="date" value="${esc(f.d||today())}">
@@ -864,6 +870,30 @@ cfg(eid,ev,T){
   <p class="note">Nur Strafen wählen, wenn jeder Getränke und Essen selbst beim Wirt zahlt.</p>`;
 },
 
+/* ----- Preise per Foto (über Claude) ----- */
+imp(eid,ev,T){
+  T('Preise per Foto');
+  if(!can.menu())return '<div class="empty">Die Preisliste pflegen Kassenwart und Admin.</div>';
+  const I=impS,rows=I.rows||[];
+  if(rows.length){
+    const on=rows.filter(r=>r.on).length;
+    return `<p class="note">Prüfen und bei Bedarf korrigieren. Kategorie antippen zum Wechseln, ✓ antippen zum Weglassen.</p>
+    <div>${rows.map((r,i)=>{const ex=list('menu').find(m=>m.c===r.c&&String(m.n).trim().toLowerCase()===r.n.trim().toLowerCase());
+      return `<div class="imp${r.on?'':' off'}"><button class="tg" data-a="ion" data-i="${i}" aria-pressed="${r.on}" aria-label="übernehmen">${r.on?'✓':'–'}</button><input value="${esc(r.n)}" data-f="ipn" data-i="${i}" aria-label="Bezeichnung"><input value="${p2(r.p)}" inputmode="decimal" data-f="ipp" data-i="${i}" aria-label="Preis"><button class="badge" style="min-height:36px" data-a="icat" data-i="${i}">${CAT[r.c].l}</button>${ex?`<small>${ex.p===r.p?'schon vorhanden, gleicher Preis':'vorhanden: Preis '+eur(ex.p)+' → '+eur(r.p)}</small>`:''}</div>`}).join('')}</div>
+    <div class="row"><button class="pri" data-a="isave" ${on?'':'disabled'}>${on} ${on===1?'Eintrag':'Einträge'} übernehmen</button></div>
+    <div class="row"><button class="sec" data-a="ireset">Verwerfen und neu einfügen</button></div>`;
+  }
+  return `<p class="note">Die App liest Fotos nicht selbst. Die Claude-App erledigt das, und du fügst das Ergebnis hier ein.</p>
+  <div class="step"><b class="n">1</b><div><b>Auftrag kopieren und Claude öffnen</b><p class="note" style="margin:2px 0 0">Der Auftrag liegt danach in der Zwischenablage. Falls er in Claude nicht schon im Eingabefeld steht: lange tippen › Einfügen.</p></div></div>
+  <div class="row" style="margin-top:0"><button class="pri" data-a="iclaude">Auftrag kopieren &amp; Claude öffnen</button></div>
+  <div class="step"><b class="n">2</b><div><b>In Claude: Foto der Karte anhängen und senden</b><p class="note" style="margin:2px 0 0">Über das <b>+</b> bzw. die Büroklammer Foto aufnehmen oder auswählen. Mehrere Seiten gehen auch.</p></div></div>
+  <div class="step"><b class="n">3</b><div><b>Antwort kopieren und hier einfügen</b><p class="note" style="margin:2px 0 0">In Claude beim grauen Kasten auf „Kopieren“ tippen, dann zurück in diese App.</p></div></div>
+  <div class="row" style="margin-top:0"><button class="sec" data-a="ipaste">📋 Aus Zwischenablage einfügen</button></div>
+  <textarea class="big n" id="itxt" placeholder="Oder hier einfügen bzw. selbst tippen, z. B.&#10;Getränk | Pils 0,3 l | 3,20&#10;Essen | Schnitzel | 14,90">${esc(I.txt||'')}</textarea>
+  <div class="row"><button class="pri" data-a="iparse">Weiter: Liste prüfen</button></div>
+  <p class="note">Geht auch mit dem Strafenkatalog oder einer abgetippten Liste: eine Zeile pro Eintrag, Preis am Ende.</p>`;
+},
+
 /* ----- Anleitung ----- */
 help(eid,ev,T){
   T('Anleitung');
@@ -873,7 +903,7 @@ help(eid,ev,T){
   return `<div class="hlp"><p class="note">Abschnitt antippen zum Aufklappen. Die grauen Schilder sagen, wer das darf.</p>
   ${S('idee','🎳 Worum geht es?',`<p>Die App ersetzt Bierdeckel und Kegelbuch. Am Abend wird gebucht, wer was getrunken, gegessen oder an Strafen kassiert hat. Der Kassenwart rechnet den Abend danach ab. Jedes Mitglied sieht jederzeit, was es noch offen hat.</p><p>Unten gibt es fünf Bereiche: <b>Abend</b>, <b>Kasse</b>, <b>Termine</b>, <b>Statistik</b> und <b>Mehr</b>.</p>`,1)}
   ${S('rechte','👥 Rollen und Rechte',`<ul><li><b>Mitglied:</b> bucht für sich selbst, sagt Termine zu oder ab, stimmt ab und sieht alles andere.</li><li><b>Schriftführer:</b> bucht und korrigiert für alle, startet Abende, trägt Gäste, Anwesenheit und Punkte ein, legt Termine und Umfragen an, pflegt die Spieler.</li><li><b>Kassenwart:</b> pflegt Preise, rechnet Abende ab, bucht Zahlungen und Beiträge.</li><li><b>Admin:</b> darf alles und lädt Mitglieder ein.</li></ul><div class="tip">Deine Rolle steht unter <b>Mehr</b>. Die Datenbank prüft die Rechte selbst.</div>`)}
-  ${S('start','🚀 Einrichtung (einmalig)',`<ol><li>${SF} <b>Mehr › Spieler &amp; Geburtstage:</b> alle Namen anlegen, in Sitz- oder Spielreihenfolge. Geburtstag optional.</li><li>${KW} <b>Mehr › Preisliste:</b> Getränke, Essen und den Strafenkatalog eintragen („Typische Strafen vorschlagen“ hilft).</li><li>${KW} <b>Mehr › Club-Einstellungen:</b> Clubname, Monatsbeitrag, Fehlstrafe, Anfangsbestand und was beim Abrechnen ins Kassenbuch geht.</li><li>${AD} <b>Mehr › Konto &amp; Mitglieder:</b> Mitglieder mit Rolle und Spieler einladen.</li></ol><div class="tip">Zahlt jeder Getränke und Essen selbst beim Wirt, nur „Strafen“ ins Kassenbuch übernehmen.</div>`)}
+  ${S('start','🚀 Einrichtung (einmalig)',`<ol><li>${SF} <b>Mehr › Spieler &amp; Geburtstage:</b> alle Namen anlegen, in Sitz- oder Spielreihenfolge. Geburtstag optional.</li><li>${KW} <b>Mehr › Preisliste:</b> Getränke, Essen und den Strafenkatalog eintragen – von Hand oder mit „📷 Preise per Foto einlesen“ über die Claude-App („Typische Strafen vorschlagen“ hilft auch).</li><li>${KW} <b>Mehr › Club-Einstellungen:</b> Clubname, Monatsbeitrag, Fehlstrafe, Anfangsbestand und was beim Abrechnen ins Kassenbuch geht.</li><li>${AD} <b>Mehr › Konto &amp; Mitglieder:</b> Mitglieder mit Rolle und Spieler einladen.</li></ol><div class="tip">Zahlt jeder Getränke und Essen selbst beim Wirt, nur „Strafen“ ins Kassenbuch übernehmen.</div>`)}
   ${S('abend','🍺 Am Kegelabend buchen',`<ol><li>${SF} <b>Abend</b> › „Abend vom … starten“.</li><li>${AL} Den Namen antippen, dann Getränk, Essen oder Strafe, dann den Artikel. Jeder Tipp ist genau eins.</li><li>Nicht in der Liste? „Anderer Artikel / Betrag …“.</li><li>„Fertig“ bringt dich zurück zu allen.</li></ol><div class="tip">Vertippt? Unten erscheint 5 Sekunden lang „Rückgängig“. Später korrigiert der Schriftführer in der Übersicht des Spielers mit „−“.</div><p class="note">Mehrere Handys können gleichzeitig buchen. Ohne Netz merkt sich die App alles und gleicht später ab.</p>`)}
   ${S('runde','🍻 Runde, Gäste, Anwesenheit',`<p>${SF} <b>🍻 Runde:</b> alle antippen, die etwas bekommen, dann den Artikel – jeder Gewählte bekommt eins. „Rückgängig“ nimmt die ganze Runde zurück.</p><p>${SF} <b>➕ Gast:</b> Knopf auf dem Abend-Bildschirm, Namen eingeben. Gäste kommen nicht ins Kassenbuch; die Abendübersicht zeigt, was sie direkt zahlen.</p><p>${SF} <b>🏆 Punkte</b> (Anwesenheit &amp; Punkte): Wer gebucht hat, ist automatisch da. Punkte pro Person eintragen; Tagessieger ist, wer die meisten hat (oder von Hand wählen). Dazu eine Notiz zum Abend.</p>`)}
   ${S('abrechnen','🧾 Abend abrechnen',`<div class="who">${KW}</div><ol><li><b>Abend</b> › „Abendübersicht“ prüfen. „Als Text kopieren“ erzeugt die Zusammenfassung für WhatsApp.</li><li>„Abend abrechnen &amp; abschließen“ antippen und bestätigen.</li></ol><p>Danach steht pro Mitglied der Betrag als offener Posten im Kassenbuch. Wer gefehlt hat, bekommt die eingestellte Fehlstrafe.</p><div class="tip">Fehler bemerkt? „Abend wieder öffnen“, korrigieren und neu abrechnen. Die alten Kassenbuchungen werden dabei ersetzt.</div>`)}
@@ -978,6 +1008,43 @@ async function foundClub(name){
   toast(legacy?'Club übernommen – du bist Admin. Trag unten ein, welcher Spieler du bist.':'Club gegründet – du bist Admin. Trag unten ein, welcher Spieler du bist.');
 }
 
+/* ---------- Preise aus Text (Claude-Antwort) ---------- */
+const IMP_PROMPT=`Lies alle Preise von den Fotos meiner Speisekarte (bzw. meines Strafenkatalogs) aus.
+Antworte NUR mit einem einzigen Codeblock, eine Zeile pro Artikel, genau in diesem Format:
+Getränk | Pils 0,3 l | 3,20
+Essen | Schnitzel mit Pommes | 14,90
+Strafe | Pudel | 0,20
+Regeln:
+- Kategorie ist Getränk, Essen oder Strafe.
+- Bezeichnung kurz (höchstens 30 Zeichen), Größe dazuschreiben, wenn es mehrere gibt (z. B. 0,3 l / 0,5 l). Jede Größe eine eigene Zeile.
+- Preis in Euro mit Komma, ohne €-Zeichen.
+- Nichts erfinden: Was nicht lesbar ist, weglassen. Keine Erklärungen außerhalb des Codeblocks.
+Das Foto hänge ich jetzt an.`;
+const CATW=[[/^(g|getr(ä|ae)nke?|drinks?|bier|biere|wein|weine|softdrinks?|alkoholfrei|spirituosen|schn(ä|ae)pse?|schnaps|kurze|likör|heißgetränke|hei(ß|ss)e getr(ä|ae)nke|kaffee|cocktails?|longdrinks?|s(ä|ae)fte)\b/i,'g'],
+  [/^(e|essen|speisen?|vorspeisen?|hauptgerichte?|hauptspeisen?|salate?|pizzen|pizza|snacks?|desserts?|nachspeisen?|nachtisch|suppen?|beilagen?|kleine karte|fleisch|fisch|schnitzel|burger|pasta|vegetarisch|kinder)/i,'e'],
+  [/^(s|strafen?|strafenkatalog)\b/i,'s']];
+const catX=w=>({g:'g','getränk':'g','getränke':'g','getraenk':'g','drink':'g',e:'e',essen:'e',speise:'e',speisen:'e',s:'s',strafe:'s',strafen:'s'})[String(w||'').trim().toLowerCase().replace(/[:*]/g,'')]||'';
+const catOf=w=>{w=String(w||'').trim().replace(/[:*#_]/g,'').trim();for(const[r,c]of CATW)if(r.test(w))return c;return ''};
+function parseImp(txt,def){
+  const out=[];let cur=def||'g';
+  for(let l of String(txt||'').split(/\r?\n/)){
+    l=l.replace(/\*\*|__|`/g,'').replace(/^\s*(?:[-*•·]|\d+[.)])\s+/,'').trim();
+    if(!l||/^-{3,}|^\|?\s*:?-{3,}/.test(l))continue;
+    const f=l.split(/\s*[|;\t]\s*/).map(x=>x.trim()).filter(Boolean);
+    let c='',n='',ps='';
+    if(f.length>=3&&catX(f[0])){c=catX(f[0]);n=f[1];ps=f[f.length-1]}
+    else if(f.length>=2){n=f.slice(0,-1).join(' ');ps=f[f.length-1]}
+    else{const m=l.match(/^(.*?\S)[\s.…:–—-]*(\d{1,3}(?:[.,]\d{2}|,-|\.-|[.,]–))\s*(?:€|eur|euro)?$/i)||l.match(/^(.*?\S)[\s.…:–—-]*(\d{1,3}(?:[.,]\d{1,2})?)\s*(?:€|eur|euro)$/i);
+      if(m){n=m[1];ps=m[2]}else{const k=catOf(l);if(k&&l.length<40)cur=k;continue}}
+    if(/^(kategorie|bezeichnung|artikel|name)$/i.test(n))continue;
+    const p=num(String(ps).replace(/€|eur(o)?/i,'').replace(/[,.][-–]$/,',00').trim());
+    n=n.replace(/[\s.…:–—-]+$/,'').trim().slice(0,40);
+    if(!n||isNaN(p)||p<0||p>999)continue;
+    out.push({n,p:r2(p),c:c||cur,on:true});
+  }
+  const seen=new Set();return out.filter(r=>{const k=r.c+'|'+r.n.toLowerCase();if(seen.has(k))return false;seen.add(k);return true});
+}
+
 /* ---------- Aktionen ---------- */
 const nextO=c=>Math.max(0,...list(c).map(x=>x.o||0))+1;
 function addMenu(n,p,c){
@@ -1031,9 +1098,17 @@ const A={
     b.set(fb.doc(fdb,'invites/'+code),{club,role:r,pid,exp:fb.Timestamp.fromMillis(exp),by:uid,usedBy:null});
     b.set(fb.doc(fdb,'clubs/'+club+'/invl/'+code),{role:r,pid,exp,t:Date.now()});
     await b.commit();lastInv={code,role:r,pid,exp};toast('Einladung erstellt.')})},
-  async cpinv(){const i=lastInv;if(!i)return;await copyOut(`Du bist zur Kegelabend-App unseres Clubs eingeladen${i.pid?' (als '+pname(i.pid)+')':''}.\n1. App öffnen: ${location.origin+location.pathname}\n   iPhone: in Safari → Teilen → „Zum Home-Bildschirm“. Android: Chrome → ⋮ → „App installieren“.\n2. In der App: Einstellungen → Gemeinsam → „Mit Einladung registrieren“.\n3. Einladungscode: ${showCode(i.code)} (gültig bis ${fday(i.exp)}, nur einmal verwendbar)`)},
+  async cpinv(){const i=lastInv;if(!i)return;await copyOut(`Du bist zur Kegelabend-App unseres Clubs eingeladen${i.pid?' (als '+pname(i.pid)+')':''}.\n1. App öffnen: ${location.origin+location.pathname}\n   iPhone: in Safari → Teilen → „Zum Home-Bildschirm“. Android: Chrome → ⋮ → „App installieren“.\n2. In der App: Mehr → „Gemeinsam buchen (Club)“ → „Mit Einladung registrieren“.\n3. Einladungscode: ${showCode(i.code)} (gültig bis ${fday(i.exp)}, nur einmal verwendbar)`)},
   rminv(b){const id=b.dataset.id;act(async()=>{const bt=fb.writeBatch(fdb);bt.delete(fb.doc(fdb,'invites/'+id));bt.delete(fb.doc(fdb,'clubs/'+club+'/invl/'+id));await bt.commit();if(lastInv&&lastInv.code===id)lastInv=null;toast('Einladung zurückgezogen.')})},
-  rmmem(b){if(can.admin()&&b.dataset.id!==uid)put('members/'+b.dataset.id,null)}
+  rmmem(b){if(can.admin()&&b.dataset.id!==uid)put('members/'+b.dataset.id,null)},
+  async iclaude(){try{await navigator.clipboard.writeText(IMP_PROMPT)}catch(e){}
+    const w=window.open('https://claude.ai/new?q='+encodeURIComponent(IMP_PROMPT),'_blank');if(!w)location.href='https://claude.ai/new?q='+encodeURIComponent(IMP_PROMPT)},
+  async ipaste(){try{const t=await navigator.clipboard.readText();if(t){impS.txt=t;const a=$('#itxt');if(a)a.value=t;A.iparse()}else toast('Zwischenablage ist leer.')}catch(e){toast('Einfügen nicht erlaubt – bitte ins Feld lange tippen › Einfügen.');const a=$('#itxt');a&&a.focus()}},
+  iparse(){const a=$('#itxt');if(a)impS.txt=a.value;blur();const rows=parseImp(impS.txt,mcat);if(!rows.length){toast('Keine Preise erkannt. Eine Zeile pro Eintrag, Preis am Ende.');return}impS.rows=rows;window.scrollTo(0,0);render()},
+  ion(b){const r=impS.rows[+b.dataset.i];r.on=!r.on;render()},
+  icat(b){const r=impS.rows[+b.dataset.i];r.c={g:'e',e:'s',s:'g'}[r.c];render()},
+  ireset(){impS={};render()},
+  isave(){if(!can.menu())return;const rs=(impS.rows||[]).filter(r=>r.on&&r.n.trim());rs.forEach(r=>addMenu(r.n,r.p,r.c));impS={};mcat=(rs[0]||{}).c||mcat;tab='menu';back();toast(rs.length+' Einträge in die Preisliste übernommen.')}
 };
 Object.assign(A,A2);
 async function copyOut(txt){
@@ -1066,6 +1141,7 @@ document.addEventListener('change',e=>{
   else if(f==='evnote'){evPatch(t.dataset.e,E=>({...E,note:t.value}))}
   else if(f==='cfg'&&can.kasse()){const C=cfg();put('cfg/club',{...C,[t.dataset.k]:t.value.trim()})}
   else if(f==='cfgn'&&can.kasse()){const C=cfg(),p=String(t.value).trim()===''?0:num(t.value);if(isNaN(p)){toast('Ungültiger Betrag.');return}put('cfg/club',{...C,[t.dataset.k]:p})}
+  else if(f==='ipn'||f==='ipp'){const r=(impS.rows||[])[+t.dataset.i];if(!r)return;if(f==='ipn'){const n=t.value.trim();if(n)r.n=n;else t.value=r.n}else{const p=num(t.value);if(isNaN(p)){t.value=p2(r.p);toast('Ungültiger Preis.')}else r.p=r2(p)}}
   else if(f==='fp'){const o=fForm&&fForm.pid;readF();if(fForm&&fForm.k==='pay'&&fForm.a!=null&&o&&fForm.a===Math.max(0,balance(o)))fForm.a=null;render()}
   else if((f==='mrole'||f==='mpid')&&can.admin()){const m=mem['members/'+id];if(!m)return;const k=f==='mrole'?'role':'pid';
     if(k==='role'&&m.role==='admin'&&t.value!=='admin'&&members().filter(x=>x.role==='admin').length<2){t.value='admin';toast('Es muss mindestens einen Admin geben.');return}

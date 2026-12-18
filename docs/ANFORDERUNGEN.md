@@ -70,7 +70,7 @@ Status: ✅ umgesetzt (Version in Klammern, sonst 1.0.0) · ⚠️ teilweise · 
 | F-11 | Artikel von Hand anlegen, Bezeichnung und Preis ändern, löschen. | A | ✅ |
 | F-12 | Preise lassen sich mit Komma oder Punkt eingeben („2,40“ oder „2.40“). Ungültige oder negative Werte werden abgelehnt. | E | ✅ |
 | F-13 | Wird ein Artikel mit gleichem Namen in derselben Kategorie erneut angelegt, wird nur der Preis aktualisiert (kein Duplikat). | E | ✅ |
-| F-14 | Speisekarte per Foto einlesen: Getränke und Speisen mit Preisen werden erkannt, vor dem Übernehmen geprüft und korrigiert. | A | ❌ in 1.0.0 (siehe 10) |
+| F-14 | Speisekarte per Foto einlesen: Getränke und Speisen mit Preisen werden erkannt, vor dem Übernehmen geprüft und korrigiert. | A | ✅ ab 1.6.0 über die Claude-App: Auftrag kopieren, Foto in Claude auswerten, Antwort einfügen, prüfen, übernehmen |
 | F-15 | Vorschlag typischer Strafen per Knopf, solange die Strafenliste leer ist. | E | ✅ |
 
 Die vorgeschlagenen Strafen sind Annahmen und sollen an den Katalog des Clubs angepasst werden: Pudel (in die Rinne) 0,20 €, Kugel fallen gelassen 0,50 €, Übertreten 0,20 €, Zu spät gekommen 1,00 €, Handy am Tisch 0,50 €, Ohne Vereinskleidung 1,00 €.
@@ -305,7 +305,7 @@ Die Aufteilung der Buchungen nach Gerät stammt aus der Claude-Version mit Abgle
 
 | Thema | Claude-Version | Version 1.0.0 | Grund |
 |---|---|---|---|
-| Speisekarte per Foto (F-14) | Claude las Fotos aus und schlug Einträge zur Prüfung vor | entfallen, nur manuelle Eingabe | Texterkennung brauchte Claude; Vorgabe N-20 hat Vorrang |
+| Speisekarte per Foto (F-14) | Claude las Fotos aus und schlug Einträge zur Prüfung vor | ab 1.6.0 als Umweg: Die App erzeugt den Auftrag, die Claude-App liest das Foto, die App liest die eingefügte Antwort ein | Die App selbst läuft weiter ohne Claude (N-20); Claude wird nur zum Einlesen gebraucht |
 | Mehrere Handys | Abgleich über die Claude-Datenbank, mehrere Personen buchen gleichzeitig | 1.0.0: ein Handy pro Abend; ab 1.1.0 wieder Abgleich, über Firebase | in 1.0.0 gab es keinen Server |
 | Datensicherung | Daten lagen zusätzlich in der Claude-Datenbank | Sicherungsdatei (F-60, F-61) | Ausgleich für den fehlenden Server |
 | Schriftart | Google Font „Archivo“ | Systemschrift | Offline-Betrieb ohne externe Quellen |
