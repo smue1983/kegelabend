@@ -95,6 +95,15 @@ tfoot td{font-weight:800;border-bottom:0;font-size:18px}
 .who b{display:block;font-size:22px;line-height:1.15;overflow-wrap:anywhere}
 .who em{font-style:normal;font-weight:800;font-size:22px;color:var(--wal)}
 .pl small{font-size:14px;font-weight:400;color:var(--mut)}
+.grid.cmp{grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:8px}
+.grid.cmp .pl{min-height:64px;padding:8px 7px 8px 9px;gap:2px;justify-content:center}
+.grid.cmp .pl .av,.grid.cmp .pl b small{display:none}
+.grid.cmp .pl .tp{display:block;min-width:0}
+.grid.cmp .pl b{display:block;font-size:16px;letter-spacing:-.2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.grid.cmp .pl .amt{font-size:15px}
+.grid.cmp .pl.me{border-color:var(--wal)}
+h2.cmp{font-size:20px;margin:0 0 10px}
+.row.tri{flex-wrap:nowrap;margin-top:12px}.row.tri>button{flex:1 1 0;min-width:0;padding-left:4px;padding-right:4px;white-space:nowrap}
 .bdl{display:flex;align-items:center;gap:8px;color:var(--mut);margin:-2px 0 6px}
 .bdl input{max-width:220px;min-height:40px}
 .mrow{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto;gap:8px;margin-top:8px;align-items:center}
@@ -178,7 +187,7 @@ const ROLES={admin:'Admin',kasse:'Kassenwart',schrift:'Schriftführer',mitglied:
 const UNDO_MS=5000;
 
 /* ---------- Speicher: sofort lokal, im Club zusätzlich per Firebase ---------- */
-const APP_VERSION='1.4.1';
+const APP_VERSION='1.5.0';
 const LS='kegelabend.v1';
 let mem={},storeOk=true,dev='',club='',pend={},uid='',acct=false;
 try{const o=JSON.parse(localStorage.getItem(LS)||'{}');mem=o.mem||{};dev=o.dev||'';club=o.club||'';pend=o.pend||{};uid=o.uid||'';acct=!!o.acct}catch(e){storeOk=false}
@@ -466,7 +475,8 @@ const A2={
   back,
   more(b){showAll[b.dataset.k]=!showAll[b.dataset.k];render()},
   /* Abend */
-  addg(){if(!can.evs())return;const i=$('#gname'),n=(i.value||'').trim(),eid=curId();if(!n){i.focus();return}i.value='';blur();evPatch(eid,E=>({...E,guests:[...(E.guests||[]),{id:'g'+rid(),name:n}]}));toast(n+' ist als Gast dabei.')},
+  gtog(){gOpen=!gOpen;if(gOpen)focusId='gname';render()},
+  addg(){if(!can.evs())return;const i=$('#gname'),n=(i.value||'').trim(),eid=curId();if(!n){i.focus();return}i.value='';blur();gOpen=false;evPatch(eid,E=>({...E,guests:[...(E.guests||[]),{id:'g'+rid(),name:n}]}));toast(n+' ist als Gast dabei.')},
   msel(b){const s=v.sel,id=b.dataset.id,i=s.indexOf(id);if(i<0)s.push(id);else s.splice(i,1);render()},
   mall(){const ev=mem['evs/'+curId()]||{};v.sel=[...players().map(p=>p.id),...(ev.guests||[]).map(g=>g.id)];render()},
   mnone(){v.sel=[];render()},
@@ -519,7 +529,7 @@ function toast(msg,undo){
 }
 
 /* ---------- Ansichten ---------- */
-let v={s:'home'},tab='players',mcat='g',vE='',extra=false,copyTxt='',acc='login',lastInv=null,fForm=null,showAll={},stY=String(new Date().getFullYear());
+let gOpen=false,v={s:'home'},tab='players',mcat='g',vE='',extra=false,copyTxt='',acc='login',lastInv=null,fForm=null,showAll={},stY=String(new Date().getFullYear());
 const stack=[];
 function go(n){stack.push(v);v=n;extra=false;copyTxt='';window.scrollTo(0,0);render()}
 function back(){v=stack.pop()||{s:'home'};extra=false;copyTxt='';render()}
@@ -577,13 +587,14 @@ home(eid,ev,T){
   const order=me?[...ps.filter(p=>p.id===me),...ps.filter(p=>p.id!==me)]:ps;
   const S=liveSum(eid),guests=ev.guests||[],bd=bdSinceLast();
   const tile=(id,name,cls)=>{const t=(S[id]||{}).t||0,pts=(ev.pts||{})[id];return `<button class="pl${cls}" data-a="pl" data-id="${esc(id)}"><span class="tp"><span class="av" aria-hidden="true">${esc(ini(name))}</span><b>${esc(name)}${id===me?' <small>(ich)</small>':''}</b></span><span class="amt${t?'':' z'}">${eur(t)}${pts?` <small>· ${pts} P.</small>`:''}</span></button>`};
-  const body=ps.length||guests.length?`<div class="grid">${order.map(p=>tile(p.id,p.name,p.id===me?' me':'')).join('')}${guests.map(g=>tile(g.id,g.name+' (Gast)',' gst')).join('')}</div>`
+  const cmp=ps.length+guests.length>6?' cmp':'';
+  const body=ps.length||guests.length?`<div class="grid${cmp}">${order.map(p=>tile(p.id,p.name,p.id===me?' me':'')).join('')}${guests.map(g=>tile(g.id,g.name+' (Gast)',' gst')).join('')}</div>`
    :`<div class="empty"><p>Noch keine Spieler angelegt.</p>${can.evs()?'<button class="pri" data-a="go" data-v="set" data-t="players">Spieler anlegen</button>':''}</div>`;
   return `${bd.length?`<div class="card">🎂 Geburtstag seit dem letzten Abend: <b>${bd.map(p=>esc(p.name)).join(', ')}</b></div>`:''}
-  <h2>${can.evs()||!club?'Wer bestellt?':'Kegelabend'}</h2>${body}
-  <div class="row">${can.evs()?'<button class="sec" data-a="go" data-v="multi">🍻 Runde / für mehrere</button>':''}<button class="sec" data-a="go" data-v="att">🏆 Anwesenheit &amp; Punkte</button></div>
-  <div class="row"><button class="pri" data-a="go" data-v="sum">Abendübersicht · ${eur(sum(en))}</button></div>
-  ${can.evs()?`<h3>Gast dazu</h3><div class="form" style="grid-template-columns:minmax(0,1fr) auto"><input id="gname" placeholder="Name des Gastes" enterkeyhint="done"><button class="pri" data-a="addg">Hinzufügen</button></div>`:''}`;
+  <h2 class="${cmp.trim()}">${can.evs()||!club?'Wer bestellt?':'Kegelabend'}</h2>${body}
+  ${can.evs()&&gOpen?`<div class="form" style="grid-template-columns:minmax(0,1fr) auto;margin-top:10px"><input id="gname" placeholder="Name des Gastes" enterkeyhint="done"><button class="pri" data-a="addg">Hinzufügen</button></div>`:''}
+  <div class="row tri">${can.evs()?'<button class="sec" data-a="go" data-v="multi">🍻 Runde</button>':''}<button class="sec" data-a="go" data-v="att">🏆 Punkte</button>${can.evs()?`<button class="sec" data-a="gtog" aria-pressed="${gOpen}">➕ Gast</button>`:''}</div>
+  <div class="row"><button class="pri" data-a="go" data-v="sum">Abendübersicht · ${eur(sum(en))}</button></div>`;
 },
 pl(eid,ev,T){
   const pid=v.id;T(ev&&isGuest(pid,ev)?'Gast':'Buchen');
@@ -864,7 +875,7 @@ help(eid,ev,T){
   ${S('rechte','👥 Rollen und Rechte',`<ul><li><b>Mitglied:</b> bucht für sich selbst, sagt Termine zu oder ab, stimmt ab und sieht alles andere.</li><li><b>Schriftführer:</b> bucht und korrigiert für alle, startet Abende, trägt Gäste, Anwesenheit und Punkte ein, legt Termine und Umfragen an, pflegt die Spieler.</li><li><b>Kassenwart:</b> pflegt Preise, rechnet Abende ab, bucht Zahlungen und Beiträge.</li><li><b>Admin:</b> darf alles und lädt Mitglieder ein.</li></ul><div class="tip">Deine Rolle steht unter <b>Mehr</b>. Die Datenbank prüft die Rechte selbst.</div>`)}
   ${S('start','🚀 Einrichtung (einmalig)',`<ol><li>${SF} <b>Mehr › Spieler &amp; Geburtstage:</b> alle Namen anlegen, in Sitz- oder Spielreihenfolge. Geburtstag optional.</li><li>${KW} <b>Mehr › Preisliste:</b> Getränke, Essen und den Strafenkatalog eintragen („Typische Strafen vorschlagen“ hilft).</li><li>${KW} <b>Mehr › Club-Einstellungen:</b> Clubname, Monatsbeitrag, Fehlstrafe, Anfangsbestand und was beim Abrechnen ins Kassenbuch geht.</li><li>${AD} <b>Mehr › Konto &amp; Mitglieder:</b> Mitglieder mit Rolle und Spieler einladen.</li></ol><div class="tip">Zahlt jeder Getränke und Essen selbst beim Wirt, nur „Strafen“ ins Kassenbuch übernehmen.</div>`)}
   ${S('abend','🍺 Am Kegelabend buchen',`<ol><li>${SF} <b>Abend</b> › „Abend vom … starten“.</li><li>${AL} Den Namen antippen, dann Getränk, Essen oder Strafe, dann den Artikel. Jeder Tipp ist genau eins.</li><li>Nicht in der Liste? „Anderer Artikel / Betrag …“.</li><li>„Fertig“ bringt dich zurück zu allen.</li></ol><div class="tip">Vertippt? Unten erscheint 5 Sekunden lang „Rückgängig“. Später korrigiert der Schriftführer in der Übersicht des Spielers mit „−“.</div><p class="note">Mehrere Handys können gleichzeitig buchen. Ohne Netz merkt sich die App alles und gleicht später ab.</p>`)}
-  ${S('runde','🍻 Runde, Gäste, Anwesenheit',`<p>${SF} <b>Runde / für mehrere:</b> alle antippen, die etwas bekommen, dann den Artikel – jeder Gewählte bekommt eins. „Rückgängig“ nimmt die ganze Runde zurück.</p><p>${SF} <b>Gast dazu:</b> unten auf dem Abend-Bildschirm. Gäste kommen nicht ins Kassenbuch; die Abendübersicht zeigt, was sie direkt zahlen.</p><p>${SF} <b>Anwesenheit &amp; Punkte:</b> Wer gebucht hat, ist automatisch da. Punkte pro Person eintragen; Tagessieger ist, wer die meisten hat (oder von Hand wählen). Dazu eine Notiz zum Abend.</p>`)}
+  ${S('runde','🍻 Runde, Gäste, Anwesenheit',`<p>${SF} <b>🍻 Runde:</b> alle antippen, die etwas bekommen, dann den Artikel – jeder Gewählte bekommt eins. „Rückgängig“ nimmt die ganze Runde zurück.</p><p>${SF} <b>➕ Gast:</b> Knopf auf dem Abend-Bildschirm, Namen eingeben. Gäste kommen nicht ins Kassenbuch; die Abendübersicht zeigt, was sie direkt zahlen.</p><p>${SF} <b>🏆 Punkte</b> (Anwesenheit &amp; Punkte): Wer gebucht hat, ist automatisch da. Punkte pro Person eintragen; Tagessieger ist, wer die meisten hat (oder von Hand wählen). Dazu eine Notiz zum Abend.</p>`)}
   ${S('abrechnen','🧾 Abend abrechnen',`<div class="who">${KW}</div><ol><li><b>Abend</b> › „Abendübersicht“ prüfen. „Als Text kopieren“ erzeugt die Zusammenfassung für WhatsApp.</li><li>„Abend abrechnen &amp; abschließen“ antippen und bestätigen.</li></ol><p>Danach steht pro Mitglied der Betrag als offener Posten im Kassenbuch. Wer gefehlt hat, bekommt die eingestellte Fehlstrafe.</p><div class="tip">Fehler bemerkt? „Abend wieder öffnen“, korrigieren und neu abrechnen. Die alten Kassenbuchungen werden dabei ersetzt.</div>`)}
   ${S('kasse','💶 Kasse und Zahlungen',`<p>${AL} Die <b>Kasse</b> zeigt Kassenstand, was insgesamt offen ist, Einnahmen und Ausgaben des Jahres, den Stand jedes Mitglieds und das Kassenbuch. Oben steht dein eigener Stand.</p><p>${KW} <b>Buchungsarten:</b> Zahlung (Mitglied hat bezahlt), Gutschrift (ohne Geldfluss), Belastung (Mitglied schuldet etwas, z. B. Ausflug), Einnahme/Ausgabe Kasse (keinem Mitglied zugeordnet, z. B. Bahnmiete).</p><p>${KW} <b>Monatsbeitrag:</b> Ist einer eingestellt, erscheint in der Kasse jeden Monat „Beitrag … buchen“.</p><div class="tip">Rot = offen, grün = Guthaben oder ausgeglichen.</div>`)}
   ${S('termine','📅 Termine, Geburtstage, Umfragen',`<p>${SF} <b>Termine anlegen</b>, auch als Serie (z. B. alle 2 Wochen).</p><p>${AL} <b>Zu- oder absagen:</b> „Zusage“, „Vielleicht“ oder „Absage“ tippen; nochmal tippen nimmt die Antwort zurück.</p><p>Geburtstage der nächsten 60 Tage stehen unter den Terminen. Wer seit dem letzten Abend Geburtstag hatte, steht am Abend oben – Zeit für eine Runde.</p><p>${SF} <b>Umfragen</b> starten unter Mehr; ${AL} stimmen mit einem Tipp ab (eine Stimme pro Konto, bis zum Beenden änderbar).</p>`)}

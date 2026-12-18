@@ -1,5 +1,10 @@
 # Änderungen
 
+## 1.5.0 – 2026-12-18
+
+- **Abend auf einen Blick:** Ab 7 Spielern zeigt der Abend-Bildschirm kompakte Kacheln in drei Spalten. Bis etwa 15 Spieler passt alles ohne Scrollen auf ein Handy.
+- „Runde“, „Punkte“ und „Gast“ stehen nebeneinander in einer Zeile; das Eingabefeld für einen Gast erscheint erst nach Tipp auf „➕ Gast“.
+
 ## 1.4.1 – 2026-12-18
 
 - **Kasse:** Ein Name unter „Stand je Mitglied“ öffnet für Kassenwart und Admin direkt „Zahlung erfassen“ für dieses Mitglied, mit dem offenen Betrag als Vorschlag (änderbar). Von dort geht es zu allen Buchungen des Mitglieds.
