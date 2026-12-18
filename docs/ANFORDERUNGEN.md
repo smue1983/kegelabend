@@ -282,7 +282,7 @@ Die Aufteilung der Buchungen nach Gerät stammt aus der Claude-Version mit Abgle
 | O-02 | Test auf echten Geräten | 1.0.0 ist nur in einem Desktop-Browser getestet (Buchen, Neuladen, Offline, Sicherung). Ausstehend: Installation und Betrieb auf iPhone und Android. |
 | O-03 | Daten aus der „Clubmanager“-App | Direktes Auslesen ist nicht möglich. Denkbar: Export (CSV/Excel/PDF) oder Screenshots von Mitgliederliste und Strafenkatalog übernehmen. Welche App genau genutzt wird, ist noch unklar. |
 | O-04 | Speisekarte per Foto ohne Claude | Möglich z. B. mit Texterkennung auf dem Gerät, aber Preise und Bezeichnungen zuverlässig zuzuordnen ist aufwendig. |
-| O-05 | Firebase-Projekt einrichten | Code für den Abgleich ist fertig und mit dem Firebase-Emulator getestet (zwei Handys, live, offline, gleichzeitig). Es fehlt das echte Firebase-Projekt; Anleitung in `docs/FIREBASE-EINRICHTUNG.md`. |
+| O-05 | ~~Firebase-Projekt einrichten~~ | Erledigt am 18.12.2026: Projekt `kegelabend-b5271`, Firestore in `europe-west3` (Frankfurt), Regeln aus `firestore.rules` aktiv, anonyme Anmeldung an, kostenloser Spark-Tarif. Gegen das echte Projekt geprüft: Anmeldung, Lesen/Schreiben im Club sowie Ablehnung bei ungültigem Code, fremder Sammlung, fehlender Anmeldung und Abruf der Club-Liste. |
 | O-06 | Alte Abende löschen | Gibt es noch nicht. |
 | O-07 | Sicherungserinnerung | Die App erinnert nicht von selbst an eine Sicherung. |
 | O-08 | ~~Rechte offen (5.9)~~ | Erledigt am 18.12.2026: Vorschläge übernommen, „Rückgängig“ für Mitglieder erlaubt. |
