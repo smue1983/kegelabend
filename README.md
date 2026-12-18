@@ -2,7 +2,7 @@
 
 Eine kleine Web-App, mit der man am Kegelabend Getränke, Essen und Strafen pro Spieler bucht und am Ende abrechnet.
 Sie läuft auf dem Handy ohne Internet und ohne Konto. Ohne weitere Einrichtung bleiben alle Daten auf dem Gerät.
-Mit einem gemeinsamen Club (ab Version 1.1.0) buchen mehrere Handys gleichzeitig und sehen live dieselben Daten.
+Mit einem gemeinsamen Club buchen mehrere Handys gleichzeitig und sehen live dieselben Daten. Seit Version 1.2.0 hat dabei jedes Mitglied ein eigenes Konto mit Rolle (Admin, Kassenwart, Schriftführer, Mitglied).
 
 ## Bedienung
 
@@ -27,7 +27,8 @@ Ab dann startet sie wie eine normale App und funktioniert auch ohne Netz.
 ## Gemeinsam buchen (mehrere Handys)
 
 Dafür braucht die App einen kostenlosen Firebase-Speicher. Einrichtung einmalig nach [`docs/FIREBASE-EINRICHTUNG.md`](docs/FIREBASE-EINRICHTUNG.md),
-danach in der App *Einstellungen → Gemeinsam*: eine Person legt den Club an, die anderen treten mit dem Club-Code bei.
+danach in der App *Einstellungen → Gemeinsam*: Eine Person legt ein Konto an und gründet den Club (sie wird Admin).
+Sie erzeugt für jedes Mitglied eine Einladung mit Rolle und Spieler; die anderen legen damit ihr Konto an und treten bei.
 Solange `firebase-config.js` keine Zugangsdaten enthält, arbeitet jedes Handy für sich.
 
 ## Datensicherung

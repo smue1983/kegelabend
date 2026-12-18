@@ -1,5 +1,18 @@
 # Änderungen
 
+## 1.2.0 – 2026-12-18
+
+Eigene Konten und Rollen.
+
+- Anmeldung mit E-Mail und Passwort, „Passwort vergessen“, man bleibt angemeldet (auch offline). Auf einem neuen Handy einfach anmelden: Club und Rolle werden gefunden.
+- Beitritt nur noch per Einladung: Der Admin erzeugt einen einmaligen, 7 Tage gültigen Code (z. B. `ABCD-EFGH`) mit Rolle und Spieler; Einladungen lassen sich zurückziehen.
+- Rollen Admin, Kassenwart, Schriftführer, Mitglied (Rechte siehe `docs/ANFORDERUNGEN.md`, Abschnitt 5.9). Die Datenbank prüft die Rechte selbst.
+- Mitglieder buchen nur für sich; die eigene Buchung lässt sich 5 Sekunden lang mit „Rückgängig“ zurücknehmen. Schriftführer und Admin buchen und korrigieren für alle.
+- Jede Buchung speichert, wer sie eingetragen hat. Buchungen liegen jetzt einzeln in der Datenbank; Buchungen aus 1.1.0 bleiben lesbar.
+- Admin verwaltet Mitglieder (Spieler zuordnen, Rolle ändern, entfernen). Entfernte verlieren sofort den Zugriff.
+- Umstieg: Wer einen Club aus 1.1.0 auf dem Handy hat, übernimmt ihn mit „Konto anlegen und Club übernehmen“ und wird Admin. Ohne Club: „Club gründen“ übernimmt die Daten des Handys.
+- Der Zugang per reinem Club-Code entfällt. Ohne Club arbeitet die App weiter wie 1.0.0 (ohne Konto).
+
 ## 1.1.0 – 2026-12-18
 
 Gemeinsam buchen mit mehreren Handys.

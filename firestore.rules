@@ -1,15 +1,128 @@
 rules_version = '2';
 
-// Regeln für die Kegelabend-App.
-// Jeder Club liegt unter clubs/{Club-Code}/… . Lesen und schreiben darf nur,
-// wer angemeldet ist (anonyme Anmeldung der App) UND den 12-stelligen Club-Code kennt.
-// Die Liste aller Clubs kann niemand abrufen.
+// Regeln für die Kegelabend-App ab Version 1.2.0 (Konten und Rollen).
+//
+// Rollen: admin, kasse (Kassenwart), schrift (Schriftführer), mitglied.
+// Rechte (siehe docs/ANFORDERUNGEN.md, Abschnitt 5.9):
+//   alle Mitglieder: alles lesen, für den eigenen Spieler buchen,
+//                    eigene Buchung innerhalb kurzer Zeit zurücknehmen
+//   schrift, admin:  für alle buchen, Buchungen löschen, Abende und Spieler verwalten
+//   kasse, admin:    Preisliste pflegen, „bezahlt“ markieren
+//   admin:           Mitglieder einladen, Rollen ändern, entfernen
+// Beitritt nur per Einladung (einmalig, befristet) oder als Gründer eines neuen Clubs.
+
 service cloud.firestore {
   match /databases/{database}/documents {
-    match /clubs/{club}/{coll}/{rest=**} {
-      allow read, write: if request.auth != null
-                         && club.matches('^[A-HJ-NP-Z2-9]{12}$')
-                         && coll in ['players', 'menu', 'evs', 'meta'];
+
+    function signedIn() { return request.auth != null && request.auth.token.firebase.sign_in_provider != 'anonymous'; }
+    function memberPath(club) { return /databases/$(database)/documents/clubs/$(club)/members/$(request.auth.uid); }
+    function isMember(club) { return signedIn() && exists(memberPath(club)); }
+    function me(club) { return get(memberPath(club)).data; }
+    function hasRole(club, roles) { return isMember(club) && me(club).role in roles; }
+    function validRole(r) { return r in ['admin', 'kasse', 'schrift', 'mitglied']; }
+
+    // Zu welchem Club gehört ein Konto (für die Anmeldung auf neuen Geräten)
+    match /users/{uid} {
+      allow read, write: if signedIn() && request.auth.uid == uid;
+    }
+
+    // Einladungen: nur einzeln abrufbar (wer den Code kennt), nie als Liste
+    match /invites/{token} {
+      allow get: if signedIn();
+      allow create: if hasRole(request.resource.data.club, ['admin'])
+                    && token.matches('^[A-HJ-NP-Z2-9]{8}$')
+                    && request.resource.data.by == request.auth.uid
+                    && request.resource.data.usedBy == null
+                    && validRole(request.resource.data.role)
+                    && request.resource.data.pid is string
+                    && request.resource.data.exp is timestamp
+                    && request.resource.data.exp < request.time + duration.value(8, 'd');
+      allow delete: if hasRole(resource.data.club, ['admin']);
+      // Einlösen: nur usedBy setzen, nur zusammen mit dem eigenen Mitglieds-Eintrag
+      allow update: if signedIn()
+                    && resource.data.usedBy == null
+                    && resource.data.exp > request.time
+                    && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['usedBy'])
+                    && request.resource.data.usedBy == request.auth.uid
+                    && existsAfter(/databases/$(database)/documents/clubs/$(resource.data.club)/members/$(request.auth.uid));
+    }
+
+    match /clubs/{club} {
+      allow get: if isMember(club);
+      // Gründen (oder Übernehmen eines Clubs aus Version 1.1): nur wenn es ihn noch nicht gibt
+      allow create: if signedIn()
+                    && club.matches('^[A-HJ-NP-Z2-9]{12}$')
+                    && request.resource.data.owner == request.auth.uid;
+
+      function founder(uid) {
+        return !exists(/databases/$(database)/documents/clubs/$(club))
+            && getAfter(/databases/$(database)/documents/clubs/$(club)).data.owner == uid
+            && request.resource.data.role == 'admin';
+      }
+      function invited(uid) {
+        let d = request.resource.data;
+        let inv = get(/databases/$(database)/documents/invites/$(d.inv)).data;
+        return inv.club == club && inv.usedBy == null && inv.exp > request.time
+            && d.role == inv.role && d.pid == inv.pid
+            && getAfter(/databases/$(database)/documents/invites/$(d.inv)).data.usedBy == uid;
+      }
+
+      match /members/{uid} {
+        allow read: if isMember(club);
+        allow create: if signedIn() && uid == request.auth.uid
+                      && validRole(request.resource.data.role)
+                      && (founder(uid) || invited(uid));
+        allow update: if hasRole(club, ['admin']) && validRole(request.resource.data.role);
+        allow delete: if hasRole(club, ['admin']) || (signedIn() && uid == request.auth.uid);
+      }
+
+      // Liste offener Einladungen für den Admin
+      match /invl/{token} {
+        allow read, write: if hasRole(club, ['admin']);
+      }
+
+      match /players/{id} {
+        allow read: if isMember(club);
+        allow write: if hasRole(club, ['admin', 'schrift']);
+      }
+      match /menu/{id} {
+        allow read: if isMember(club);
+        allow write: if hasRole(club, ['admin', 'kasse']);
+      }
+      match /meta/{id} {
+        allow read: if isMember(club);
+        allow write: if hasRole(club, ['admin', 'schrift']);
+      }
+      match /evs/{eid} {
+        allow read: if isMember(club);
+        allow write: if hasRole(club, ['admin', 'schrift']);
+      }
+      match /evs/{eid}/pay/{pid} {
+        allow read: if isMember(club);
+        allow write: if hasRole(club, ['admin', 'kasse']);
+      }
+      // Buchungen im alten Format (bis Version 1.1): nur noch Korrekturen
+      match /evs/{eid}/p/{id} {
+        allow read: if isMember(club);
+        allow write: if hasRole(club, ['admin', 'schrift']);
+      }
+      // Buchungen ab Version 1.2: eine pro Dokument
+      match /evs/{eid}/b/{bid} {
+        allow read: if isMember(club);
+        allow create: if isMember(club)
+                      && request.resource.data.by == request.auth.uid
+                      && request.resource.data.ts == request.time
+                      && request.resource.data.c in ['g', 'e', 's']
+                      && request.resource.data.p is number && request.resource.data.p >= 0
+                      && request.resource.data.n is string
+                      && (me(club).role in ['admin', 'schrift'] || request.resource.data.pid == me(club).pid);
+        allow update: if hasRole(club, ['admin', 'schrift']);
+        // Löschen: Schriftführer/Admin immer; sonst nur die eigene Buchung kurz danach („Rückgängig“)
+        allow delete: if hasRole(club, ['admin', 'schrift'])
+                      || (isMember(club)
+                          && resource.data.by == request.auth.uid
+                          && request.time < resource.data.ts + duration.value(15, 's'));
+      }
     }
   }
 }

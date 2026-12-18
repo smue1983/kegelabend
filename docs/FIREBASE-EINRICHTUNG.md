@@ -9,12 +9,13 @@ Das richtet **eine Person einmal** ein. Es dauert etwa 10 Minuten und braucht nu
 1. [console.firebase.google.com](https://console.firebase.google.com) öffnen und mit dem Google-Konto anmelden.
 2. **Projekt erstellen** → Name z. B. `kegelabend` → Google Analytics **ausschalten** → Projekt erstellen.
 
-## 2. Anonyme Anmeldung einschalten
+## 2. Anmeldung mit E-Mail und Passwort einschalten
 
-Die App meldet jedes Handy automatisch und ohne Namen an. Ohne diese Anmeldung lässt Firebase keinen Zugriff zu.
+Ab Version 1.2.0 hat jedes Mitglied ein eigenes Konto.
 
-1. Links **Erstellen → Authentication** → **Jetzt starten**.
-2. Reiter **Anmeldemethode** → **Anonym** → aktivieren → Speichern.
+1. Links **Erstellen → Authentication** → **Jetzt starten** (falls noch nicht geschehen).
+2. Reiter **Anmeldemethode** → **E-Mail-Adresse/Passwort** → den ersten Schalter aktivieren (den für „E-Mail-Link“ nicht) → Speichern.
+3. Die Anmeldung **Anonym** aus Version 1.1.0 wird nicht mehr gebraucht und kann ausgeschaltet werden.
 
 ## 3. Datenbank anlegen
 
@@ -47,16 +48,21 @@ Diese Werte sind **nicht geheim**: Sie stehen in jeder Firebase-Web-App öffentl
 
 Nachdem die neue `firebase-config.js` veröffentlicht ist:
 
-1. **Eine Person** öffnet in der App *Einstellungen → Gemeinsam → Neuen Club anlegen*. Ihre bisherigen Spieler, Preise und Abende werden in den Club übernommen.
-2. Mit **Einladung kopieren** den Club-Code per WhatsApp an die anderen schicken.
-3. Die anderen öffnen *Einstellungen → Gemeinsam*, geben den Code ein und tippen **Beitreten**.
+1. **Eine Person** öffnet *Einstellungen → Gemeinsam → Club gründen*, gibt Name, E-Mail und Passwort ein und tippt **Konto anlegen und Club gründen**.
+   Sie ist damit Admin; ihre bisherigen Spieler, Preise und Abende werden übernommen. Darunter wählt sie, welcher Spieler sie selbst ist.
+   (Hatte das Handy schon einen Club aus Version 1.1.0, heißt der Knopf **Konto anlegen und Club übernehmen**.)
+2. Unter **Mitglied einladen** Spieler und Rolle wählen → **Einladen** → **Einladung kopieren** und per WhatsApp schicken.
+   Jede Einladung gilt einmal und 7 Tage.
+3. Die anderen öffnen *Einstellungen → Gemeinsam → Mit Einladung registrieren*, geben den Einladungscode, Name, E-Mail und Passwort ein und tippen **Konto anlegen und beitreten**.
+4. Auf einem weiteren Handy reicht später *Anmelden* mit E-Mail und Passwort.
 
 Ab dann sehen alle Handys dieselben Daten. Ohne Netz bucht jedes Handy weiter und gleicht ab, sobald es wieder online ist.
-Der Punkt oben rechts zeigt den Stand: grün „abgeglichen“, gelb „offline · n wartet“ bzw. „gleicht ab“, rot „Abgleich-Fehler“.
+Der Punkt oben rechts zeigt den Stand: grün „abgeglichen“, gelb „offline · n wartet“ bzw. „gleicht ab“, rot „Abgleich-Fehler“ oder „kein Zugriff“.
 
 ## Sicherheit und Datenschutz
 
-- Lesen und schreiben kann nur, wer die App benutzt **und** den 12-stelligen Club-Code kennt. Eine Liste aller Clubs kann niemand abrufen.
-- Den Code nur an Clubmitglieder geben. Wer ihn kennt, kann alles sehen und ändern. Wer ihn nicht mehr haben soll: neuen Club anlegen und den neuen Code nur an die anderen verteilen.
-- Gespeichert werden Vornamen bzw. Spielernamen, Abende und Beträge, bei Google in Frankfurt. Die Mitglieder sollten wissen, dass ihre Namen und Beträge dort liegen.
-- Firebase-Projekt löschen (Projekteinstellungen → Projekt löschen) entfernt alle Club-Daten.
+- Lesen und schreiben kann nur, wer mit eigenem Konto angemeldet **und** Mitglied des Clubs ist. Mitglied wird man nur per Einladung des Admins oder als Gründer.
+- Was jede Rolle darf, prüft die Datenbank selbst anhand von `firestore.rules` – auch wer die App umgeht, kann nicht mehr.
+- Wer nicht mehr dabei sein soll: Admin → *Mitglieder* → **Entfernen**. Der Zugriff endet sofort, auch auf angemeldeten Handys.
+- Gespeichert werden Spielernamen, Abende, Beträge sowie Name und E-Mail-Adresse der Konten, bei Google in Frankfurt. Die Mitglieder sollten das wissen.
+- Konten lassen sich in der Firebase-Konsole unter *Authentication → Nutzer* löschen. Firebase-Projekt löschen (Projekteinstellungen → Projekt löschen) entfernt alle Daten.

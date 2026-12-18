@@ -136,24 +136,24 @@ Die vorgeschlagenen Strafen sind Annahmen und sollen an den Katalog des Clubs an
 | F-74 | Vom Club trennen; das Handy behält die Daten und bucht wieder nur für sich. | E | ✅ (1.1.0) |
 | F-75 | Ohne eingetragene Firebase-Zugangsdaten bleibt der Club-Bereich mit Hinweis auf die Einrichtung gesperrt; die App verhält sich wie 1.0.0. | E | ✅ (1.1.0) |
 
-### 5.9 Konten und Rollen (geplant für 1.2.0)
+### 5.9 Konten und Rollen
 
-Festgelegt am 18.12.2026 vom Auftraggeber. Umsetzung erst, wenn das echte Firebase-Projekt eingerichtet ist (O-05).
+Festgelegt am 18.12.2026 vom Auftraggeber, umgesetzt in 1.2.0. F-71 bis F-73 (Beitritt per Club-Code) gelten seitdem nicht mehr; an ihre Stelle treten F-81 und F-89.
 
 **Grundsatz:** Jedes Mitglied meldet sich nach Einladung mit einem eigenen Konto an. Der Zugang per reinem Club-Code entfällt.
 
 | ID | Anforderung | Q | Status |
 |---|---|---|---|
-| F-80 | Anmeldung mit eigenem Konto (E-Mail und Passwort), inkl. „Passwort vergessen“. Man bleibt angemeldet, auch offline. | A | ⏳ |
-| F-81 | Beitritt nur per Einladung. Einladungen erzeugt der Admin; sie sind befristet (Vorschlag: 7 Tage) und lassen sich zurückziehen. | A | ⏳ |
-| F-82 | Rollen: **Admin**, **Kassenwart**, **Schriftführer**, **Mitglied**. Jedes Konto hat genau eine Rolle. | A | ⏳ |
-| F-83 | Jedes Konto ist mit genau einem Spieler verknüpft („das bin ich“). | E | ⏳ |
-| F-84 | **Mitglied** bucht nur für den eigenen Spieler und kann keine Buchungen löschen. Ausnahme: die eigene Buchung direkt danach mit „Rückgängig“ (5 Sekunden). | A | ⏳ |
-| F-85 | **Schriftführer** bucht und löscht Buchungen für alle Spieler. | A | ⏳ |
-| F-86 | Jede Buchung speichert, wer sie eingetragen hat. | E | ⏳ |
-| F-87 | Admin verwaltet Mitglieder: Liste, Rolle ändern, entfernen. Entfernte verlieren sofort den Zugriff, auch auf bereits angemeldeten Handys. | E | ⏳ |
-| F-88 | Die Rechte prüft die Datenbank selbst (`firestore.rules`), nicht nur die App. Ohne kostenpflichtige Server-Funktionen (kostenloser Firebase-Tarif). | E | ⏳ |
-| F-89 | Umstieg vom Club-Code: Wer den Club angelegt hat, wird erster Admin und lädt die anderen ein. Bestehende Daten bleiben erhalten. | E | ⏳ |
+| F-80 | Anmeldung mit eigenem Konto (E-Mail und Passwort), inkl. „Passwort vergessen“. Man bleibt angemeldet, auch offline. | A | ✅ (1.2.0) |
+| F-81 | Beitritt nur per Einladung. Einladungen erzeugt der Admin; sie sind befristet (Vorschlag: 7 Tage) und lassen sich zurückziehen. | A | ✅ (1.2.0) |
+| F-82 | Rollen: **Admin**, **Kassenwart**, **Schriftführer**, **Mitglied**. Jedes Konto hat genau eine Rolle. | A | ✅ (1.2.0) |
+| F-83 | Jedes Konto ist mit genau einem Spieler verknüpft („das bin ich“). | E | ✅ (1.2.0) |
+| F-84 | **Mitglied** bucht nur für den eigenen Spieler und kann keine Buchungen löschen. Ausnahme: die eigene Buchung direkt danach mit „Rückgängig“ (5 Sekunden). | A | ✅ (1.2.0) |
+| F-85 | **Schriftführer** bucht und löscht Buchungen für alle Spieler. | A | ✅ (1.2.0) |
+| F-86 | Jede Buchung speichert, wer sie eingetragen hat. | E | ✅ (1.2.0) |
+| F-87 | Admin verwaltet Mitglieder: Liste, Rolle ändern, entfernen. Entfernte verlieren sofort den Zugriff, auch auf bereits angemeldeten Handys. | E | ✅ (1.2.0) |
+| F-88 | Die Rechte prüft die Datenbank selbst (`firestore.rules`), nicht nur die App. Ohne kostenpflichtige Server-Funktionen (kostenloser Firebase-Tarif). | E | ✅ (1.2.0) |
+| F-89 | Umstieg vom Club-Code: Wer den Club angelegt hat, wird erster Admin und lädt die anderen ein. Bestehende Daten bleiben erhalten. | E | ✅ (1.2.0) |
 
 **Rechte je Rolle** (festgelegt am 18.12.2026). ✔ = darf, – = darf nicht.
 
@@ -173,7 +173,7 @@ Festgelegt am 18.12.2026 vom Auftraggeber. Umsetzung erst, wenn das echte Fireba
 
 Der Admin hat alle Rechte. Der Kassenwart hat zusätzlich zu den Mitgliederrechten Preise und „bezahlt“.
 
-**Umsetzungshinweis zu „Rückgängig“:** Die Datenbankregel lässt das Entfernen einer eigenen Buchung durch Mitglied oder Kassenwart nur zu, wenn sie von diesem Konto stammt und höchstens etwa 10 Sekunden alt ist (Puffer für langsames Netz). Danach kann nur noch der Schriftführer oder Admin korrigieren.
+**Umsetzungshinweis zu „Rückgängig“:** Die App bietet „Rückgängig“ 5 Sekunden lang an. Die Datenbankregel lässt das Entfernen einer eigenen Buchung durch Mitglied oder Kassenwart nur zu, wenn sie von diesem Konto stammt und höchstens 15 Sekunden alt ist (Zeit des Servers) (Puffer für langsames Netz). Danach kann nur noch der Schriftführer oder Admin korrigieren.
 
 ## 6. Nicht-funktionale Anforderungen
 
@@ -250,8 +250,13 @@ Im Club-Modus liegen dieselben Dokumente zusätzlich in Firestore unter `clubs/{
 | `menu/{id}` | `n` (Bezeichnung), `p` (Preis), `c` (`g`/`e`/`s`), `o` | Artikel der Preisliste |
 | `evs/{eid}` | `date` (JJJJ-MM-TT), `name`, `t` (Zeitstempel) | Abend |
 | `meta/cur` | `eid` | Aktiver Abend (leer = keiner) |
-| `evs/{eid}/p/{spielerId}__{geräteId}` | `pid`, `nm` (Name zum Zeitpunkt), `items[]` | Buchungen eines Spielers von einem Gerät |
+| `evs/{eid}/b/{id}` | `pid`, `n`, `p`, `c`, `t`, `by` (Konto), `bn` (Name des Kontos), `ts` (Serverzeit) | Eine Buchung (ab 1.2.0) |
+| `evs/{eid}/p/{spielerId}__{geräteId}` | `pid`, `nm` (Name zum Zeitpunkt), `items[]` | Buchungen eines Spielers von einem Gerät (bis 1.1.0, weiter lesbar) |
 | `evs/{eid}/pay/{spielerId}` | `paid` | Bezahlt-Markierung |
+| `members/{konto}` (nur Club) | `name`, `email`, `role`, `pid`, `inv` | Mitglied mit Rolle und Spieler |
+| `invl/{code}` (nur Club) | wie Einladung | Liste offener Einladungen für den Admin |
+
+Außerhalb der Clubs: `users/{konto}` → `club` (zu welchem Club ein Konto gehört) und `invites/{code}` → `club`, `role`, `pid`, `exp`, `by`, `usedBy` (einmalige Einladung).
 
 Eine Buchung in `items[]` hat: `id`, `n` (Bezeichnung), `p` (Preis), `c` (Kategorie), `t` (Zeitstempel).
 
@@ -287,6 +292,7 @@ Die Aufteilung der Buchungen nach Gerät stammt aus der Claude-Version mit Abgle
 | O-07 | Sicherungserinnerung | Die App erinnert nicht von selbst an eine Sicherung. |
 | O-08 | ~~Rechte offen (5.9)~~ | Erledigt am 18.12.2026: Vorschläge übernommen, „Rückgängig“ für Mitglieder erlaubt. |
 | O-09 | Datenschutz Konten | Mit Konten liegen zusätzlich die E-Mail-Adressen bei Google Firebase. Kurzer Hinweis an die Mitglieder nötig. |
+| O-10 | Konto löschen | Ein Mitglied kann sein Konto noch nicht selbst löschen; der Admin entfernt es aus dem Club, das Login bleibt in Firebase bestehen (in der Konsole löschbar). |
 
 ## 12. Versionierung und Auslieferung
 

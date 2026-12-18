@@ -71,6 +71,14 @@ th{font-size:13px;color:var(--mut);font-weight:600}
 tbody tr{cursor:pointer}
 tfoot td{font-weight:800;border-bottom:0;font-size:18px}
 .pd{color:var(--ok);font-weight:800}
+.ban{background:light-dark(#fff1c7,#3a2e10);border:2px solid #d9a400;border-radius:16px;padding:12px 14px;margin-bottom:14px;display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.ban button{min-height:44px;flex:0 0 auto}
+.tile[disabled]{opacity:.35;cursor:not-allowed}
+.pl.me{border-color:var(--amb);box-shadow:0 2px 0 var(--amb)}
+.pl small{font-size:14px;font-weight:400;color:var(--mut)}
+.mrow{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto;gap:8px;margin-top:8px;align-items:center}
+@media(max-width:600px){.mrow{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.mrow .dng{grid-column:1/3}}
+
 .note{color:var(--mut);font-size:14px;margin:6px 0}
 .empty{background:var(--card);border:2px dashed var(--line);border-radius:16px;padding:20px;text-align:center}
 .hero{background:var(--card);border:2px solid var(--line);border-radius:20px;padding:24px;text-align:center}
@@ -104,15 +112,18 @@ const CAT={g:{l:'Getränk',pl:'Getränke'},e:{l:'Essen',pl:'Essen'},s:{l:'Strafe
 const CC={g:'var(--amb)',e:'var(--brn)',s:'var(--red)'};
 const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
 const fdate=s=>{const m=String(s||'').split('-');return m.length===3?m[2]+'.'+m[1]+'.'+m[0]:String(s||'')};
+const fday=ms=>{const d=new Date(ms);return String(d.getDate()).padStart(2,'0')+'.'+String(d.getMonth()+1).padStart(2,'0')+'.'};
 const PRESET=[['Pudel (in die Rinne)',0.2],['Kugel fallen gelassen',0.5],['Übertreten',0.2],['Zu spät gekommen',1],['Handy am Tisch',0.5],['Ohne Vereinskleidung',1]];
+const ROLES={admin:'Admin',kasse:'Kassenwart',schrift:'Schriftführer',mitglied:'Mitglied'};
+const UNDO_MS=5000;
 
 /* ---------- Speicher: sofort lokal, im Club zusätzlich per Firebase ---------- */
-const APP_VERSION='1.1.0';
+const APP_VERSION='1.2.0';
 const LS='kegelabend.v1';
-let mem={},storeOk=true,dev='',club='',pend={};
-try{const o=JSON.parse(localStorage.getItem(LS)||'{}');mem=o.mem||{};dev=o.dev||'';club=o.club||'';pend=o.pend||{}}catch(e){storeOk=false}
+let mem={},storeOk=true,dev='',club='',pend={},uid='',acct=false;
+try{const o=JSON.parse(localStorage.getItem(LS)||'{}');mem=o.mem||{};dev=o.dev||'';club=o.club||'';pend=o.pend||{};uid=o.uid||'';acct=!!o.acct}catch(e){storeOk=false}
 if(!dev)dev=Math.random().toString(36).slice(2,8);
-const persist=()=>{try{localStorage.setItem(LS,JSON.stringify({mem,dev,club,pend}));storeOk=true}catch(e){storeOk=false}setSync()};
+const persist=()=>{try{localStorage.setItem(LS,JSON.stringify({mem,dev,club,pend,uid,acct}));storeOk=true}catch(e){storeOk=false}setSync()};
 const par=p=>p.slice(0,p.lastIndexOf('/'));
 const kids=c=>Object.keys(mem).filter(p=>par(p)===c);
 const list=c=>kids(c).map(p=>({...mem[p],id:p.slice(c.length+1)}));
@@ -123,52 +134,116 @@ function put(p,data){
   persist();render();if(club)flush(p);
 }
 
-/* Firebase-Abgleich: jeder Schreibvorgang bleibt in pend, bis der Server ihn bestätigt hat */
+/* ---------- Rollen und Rechte ---------- */
+const myMem=()=>club&&uid?mem['members/'+uid]:null;
+const role=()=>!club?'admin':((myMem()||{}).role||'');
+const myPid=()=>(myMem()||{}).pid||'';
+const myName=()=>(myMem()||{}).name||'';
+const has=(...r)=>r.includes(role());
+const can={
+  bookFor:pid=>has('admin','schrift')||(!!role()&&!!pid&&pid===myPid()),
+  del:()=>has('admin','schrift'),
+  evs:()=>has('admin','schrift'),
+  menu:()=>has('admin','kasse'),
+  pay:()=>has('admin','kasse'),
+  admin:()=>has('admin')
+};
+
+/* ---------- Firebase: Anmeldung und Abgleich ---------- */
 const FB=window.KEGEL_FIREBASE||null;
-let fb=null,fs=null,syncState=club?'loading':'off',syncErr='',inflight=0;const loadedC={},subs={};
+let fb=null,app=null,auth=null,fdb=null,fs=null,fbReady=null,user=null,syncState=club?'loading':'off',syncErr='',inflight=0,noAccess=false;
+const loadedC={},subs={};
 const fsPath=p=>'clubs/'+club+'/'+p;
+const isBooking=p=>/^evs\/[^/]+\/b\/[^/]+$/.test(p);
 function flush(p){
   const w=pend[p];if(!fs||!w)return;
-  const ref=fb.doc(fs,fsPath(p));inflight++;setSync();
-  (w.d?fb.deleteDoc(ref):fb.setDoc(ref,mem[p]||{}))
+  w.q=1;persist();
+  const ref=fb.doc(fdb,fsPath(p));inflight++;setSync();
+  const data=isBooking(p)?{...mem[p],ts:fb.serverTimestamp()}:mem[p]||{};
+  (w.d?fb.deleteDoc(ref):fb.setDoc(ref,data))
     .then(()=>{syncErr='';if(pend[p]&&pend[p].n===w.n){delete pend[p];persist()}})
-    .catch(e=>{syncErr=(e&&e.code)||'Fehler'})
+    .catch(async e=>{
+      const code=(e&&e.code)||'Fehler';
+      if(code==='permission-denied'){
+        if(pend[p]&&pend[p].n===w.n)delete pend[p];
+        try{const s=await fb.getDoc(ref);if(s.exists()){const x={...s.data()};delete x.ts;mem[p]=x}else delete mem[p]}catch(x){}
+        persist();render();toast('Keine Berechtigung – Änderung wurde zurückgenommen.');
+      }else syncErr=code;
+    })
     .finally(()=>{inflight--;setSync()});
 }
 function watch(c){
   if(!fs||subs[c])return;
-  subs[c]=fb.onSnapshot(fb.collection(fs,fsPath(c)),s=>{
+  const un=fb.onSnapshot(fb.collection(fdb,fsPath(c)),s=>{
     if(!s.metadata.fromCache){for(const p of kids(c))if(!pend[p])delete mem[p];loadedC[c]=1}
     for(const ch of s.docChanges())if(ch.type==='removed'){const p=c+'/'+ch.doc.id;if(!pend[p])delete mem[p]}
-    for(const d of s.docs){const p=c+'/'+d.id;if(!pend[p])mem[p]=d.data()}
+    for(const d of s.docs){const p=c+'/'+d.id;if(!pend[p]){const x={...d.data()};delete x.ts;mem[p]=x}}
+    if(c==='members'&&uid&&!s.metadata.fromCache&&!mem['members/'+uid])checkAccess();
     persist();render();
-  },e=>{syncErr=(e&&e.code)||'Fehler';delete subs[c];setSync()});
+  },e=>{
+    if(subs[c]!==un)return;
+    const code=(e&&e.code)||'Fehler';delete subs[c];
+    if(code==='permission-denied'&&c!=='invl')checkAccess(c);
+    else if(code!=='permission-denied')syncErr=code;
+    setSync();
+  });
+  subs[c]=un;
 }
-function watchEv(eid){if(eid){watch('evs/'+eid+'/p');watch('evs/'+eid+'/pay')}}
-async function startSync(){
-  if(!club||!FB||fs)return;
+// Zugriff verweigert? Beim Server nachfragen, ob man (noch) Mitglied ist, statt sofort auszusperren
+const retries={};let checking=null;
+function checkAccess(c){
+  if(c)retries[c]=(retries[c]||0)+1;
+  if(checking)return;
+  checking=(async()=>{
+    try{const s=await fb.getDoc(fb.doc(fdb,fsPath('members/'+uid)));noAccess=!s.exists();if(s.exists()){const x={...s.data()};mem['members/'+uid]=x}}
+    catch(e){noAccess=(e&&e.code)==='permission-denied'}
+    checking=null;
+    if(!noAccess&&fs){for(const k of ['members','players','menu','evs','meta'])if((retries[k]||0)<4)watch(k)}
+    persist();render();
+  })();
+}
+function watchEv(eid){if(eid){watch('evs/'+eid+'/b');watch('evs/'+eid+'/p');watch('evs/'+eid+'/pay')}}
+function stopWatch(){for(const k of Object.keys(subs)){try{subs[k]()}catch(e){}delete subs[k]}fs=null}
+function startWatch(){
+  if(!fdb||!club||!uid)return;
+  fs=fdb;noAccess=false;
+  for(const p of Object.keys(pend))if(pend[p].q)delete pend[p];   // diese hat Firestore selbst gespeichert und sendet sie nach
+  ['members','players','menu','evs','meta'].forEach(watch);
+  Object.keys(pend).forEach(flush);
+  syncState='on';persist();render();
+}
+function ensureFb(){
+  if(!FB)return Promise.resolve(false);
+  if(fbReady)return fbReady;
   syncState='loading';setSync();
-  try{
+  fbReady=(async()=>{
     fb=await import('./vendor/firebase.js');
-    const app=fb.initializeApp(FB);
-    const auth=fb.getAuth(app);
+    app=fb.initializeApp(FB);auth=fb.getAuth(app);
     let cache;try{cache=fb.persistentLocalCache({tabManager:fb.persistentMultipleTabManager()})}catch(e){cache=fb.memoryLocalCache()}
-    const db=fb.initializeFirestore(app,{localCache:cache,ignoreUndefinedProperties:true});
-    if(FB.emulator){fb.connectAuthEmulator(auth,'http://'+FB.emulator.auth,{disableWarnings:true});fb.connectFirestoreEmulator(db,FB.emulator.host,FB.emulator.port)}
-    const signIn=()=>{if(!auth.currentUser)fb.signInAnonymously(auth).catch(e=>{syncErr=(e&&e.code)||'offline';setSync()})};
-    await new Promise(res=>{const un=fb.onAuthStateChanged(auth,u=>{if(u){un();res()}else signIn()})});
-    fs=db;syncState='on';syncErr='';
-    ['players','menu','evs','meta'].forEach(watch);
-    Object.keys(pend).forEach(flush);
-    render();setSync();
-  }catch(e){syncState='err';syncErr=(e&&e.code)||String(e&&e.message||e);setSync()}
+    fdb=fb.initializeFirestore(app,{localCache:cache,ignoreUndefinedProperties:true});
+    if(FB.emulator){fb.connectAuthEmulator(auth,'http://'+FB.emulator.auth,{disableWarnings:true});fb.connectFirestoreEmulator(fdb,FB.emulator.host,FB.emulator.port);window.__kegel={fb,fdb,auth}}
+    await new Promise(res=>fb.onAuthStateChanged(auth,async u=>{
+      user=u&&!u.isAnonymous?u:null;
+      if(!user){if(uid){uid='';stopWatch();persist()}syncState='anon';setSync();render();res();return}
+      if(uid!==user.uid){uid=user.uid;acct=true;persist()}
+      if(clubFlow){setSync();res();return}   // Gründen/Einladung einlösen setzt den Club selbst
+      try{const s=await fb.getDoc(fb.doc(fdb,'users/'+uid));const c=s.exists()&&s.data().club;if(c&&c!==club){stopWatch();useClub(c)}}catch(e){if(!club)syncErr=(e&&e.code)||'offline'}
+      if(club)startWatch();else{syncState='on';render()}
+      setSync();res();
+    }));
+    return true;
+  })().catch(e=>{syncState='err';syncErr=(e&&e.code)||String(e&&e.message||e);setSync();fbReady=null;return false});
+  return fbReady;
 }
-addEventListener('online',()=>{if(club&&!fs)startSync();setSync()});
+function useClub(c){if(club===c)return;club=c;mem={};pend={};vE='';persist()}
+addEventListener('online',()=>{if(FB&&(club||acct))ensureFb();setSync()});
 addEventListener('offline',setSync);
 function setSync(){
   const n=Object.keys(pend).length;let t,c;
   if(!storeOk){t='Speicher voll/gesperrt!';c='#e0475b'}
-  else if(!club){t='gespeichert';c='#5cc27f'}
+  else if(!club){t=uid?'angemeldet':'gespeichert';c='#5cc27f'}
+  else if(!uid&&syncState!=='loading'){t='Anmeldung nötig';c='#d9a400'}
+  else if(noAccess){t='kein Zugriff';c='#e0475b'}
   else if(syncErr&&!/unavailable|offline|network/.test(syncErr)){t='Abgleich-Fehler';c='#e0475b'}
   else if(!navigator.onLine){t=n?'offline · '+n+' wartet':'offline';c='#d9a400'}
   else if(syncState!=='on'){t='verbinde …';c='#9a8'}
@@ -177,19 +252,21 @@ function setSync(){
   const sp=$('#sync span');if(!sp)return;sp.textContent=t;$('#sync i').style.background=c;
 }
 const ALPH='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
-const newCode=()=>{const a=new Uint32Array(12);crypto.getRandomValues(a);return [...a].map(x=>ALPH[x%ALPH.length]).join('')};
+const newCode=(n=12)=>{const a=new Uint32Array(n);crypto.getRandomValues(a);return [...a].map(x=>ALPH[x%ALPH.length]).join('')};
 const normCode=s=>String(s||'').toUpperCase().replace(/[^A-Z0-9]/g,'');
 const showCode=c=>c.replace(/(.{4})(?=.)/g,'$1-');
+const authMsg=e=>({'auth/invalid-credential':'E-Mail oder Passwort falsch.','auth/wrong-password':'E-Mail oder Passwort falsch.','auth/user-not-found':'E-Mail oder Passwort falsch.','auth/invalid-email':'Ungültige E-Mail-Adresse.','auth/email-already-in-use':'Für diese E-Mail gibt es schon ein Konto – bitte anmelden.','auth/weak-password':'Das Passwort braucht mindestens 6 Zeichen.','auth/network-request-failed':'Keine Verbindung – bitte mit Internet erneut versuchen.','auth/too-many-requests':'Zu viele Versuche – bitte später erneut.','auth/operation-not-allowed':'Anmeldung mit E-Mail ist in Firebase noch nicht eingeschaltet.'}[e&&e.code]||'Fehler: '+((e&&(e.code||e.message))||e));
 
 /* ---------- Daten-Helfer ---------- */
 const players=()=>list('players').filter(p=>!p.off).sort((a,b)=>(a.o||0)-(b.o||0)||String(a.name).localeCompare(b.name));
-const allPlayers=()=>list('players');
 const menu=c=>list('menu').filter(m=>m.c===c).sort((a,b)=>(a.o||0)-(b.o||0)||String(a.n).localeCompare(b.n));
 const evs=()=>list('evs').sort((a,b)=>String(b.date).localeCompare(String(a.date))||(b.t||0)-(a.t||0));
+const members=()=>list('members').sort((a,b)=>String(a.name).localeCompare(b.name));
 const curId=()=>{const m=mem['meta/cur'];return m&&m.eid&&mem['evs/'+m.eid]?m.eid:''};
 function entries(eid){
   const out=[];
   for(const d of list('evs/'+eid+'/p'))for(const it of (d.items||[]))out.push({...it,pid:d.pid,doc:'evs/'+eid+'/p/'+d.id,nm:d.nm});
+  for(const d of list('evs/'+eid+'/b'))out.push({...d,doc:'evs/'+eid+'/b/'+d.id});
   return out.sort((a,b)=>(a.t||0)-(b.t||0));
 }
 const pname=(pid,eid)=>{const p=mem['players/'+pid];if(p)return p.name;const d=eid&&list('evs/'+eid+'/p').find(x=>x.pid===pid);return d&&d.nm||'Unbekannt'};
@@ -198,16 +275,17 @@ const sum=a=>r2(a.reduce((s,x)=>s+(+x.p||0),0));
 /* ---------- Buchen ---------- */
 let lastTap={};
 function addItem(pid,it){
-  const eid=curId();if(!eid){toast('Bitte zuerst einen Abend starten.');return}
+  const eid=curId();if(!eid){toast('Es läuft noch kein Abend.');return}
+  if(!can.bookFor(pid)){toast('Du kannst nur für dich selbst buchen.');return}
   const k=pid+it.n+it.p,now=Date.now();if(now-(lastTap[k]||0)<300)return;lastTap[k]=now;
-  const path='evs/'+eid+'/p/'+pid+'__'+dev;
-  const old=mem[path]||{items:[]};
-  const e={id:rid(),n:it.n,p:r2(+it.p||0),c:it.c,t:now};
-  put(path,{pid,nm:pname(pid),items:[...(old.items||[]),e]});
+  const path='evs/'+eid+'/b/'+rid();
+  const e={pid,n:it.n,p:r2(+it.p||0),c:it.c,t:now,by:uid,bn:myName()};
+  put(path,e);
   try{navigator.vibrate&&navigator.vibrate(30)}catch(x){}
-  toast('+ '+it.n+' ('+eur(e.p)+') für '+pname(pid),()=>removeEntry(path,e.id));
+  toast('+ '+it.n+' ('+eur(e.p)+') für '+pname(pid),()=>removeEntry(path,null));
 }
 function removeEntry(path,id){
+  if(path.includes('/b/')){put(path,null);return}
   const d=mem[path];if(!d)return;
   put(path,{...d,items:(d.items||[]).filter(x=>x.id!==id)});
 }
@@ -218,11 +296,11 @@ function toast(msg,undo){
   const t=$('#toast'),b=t.querySelector('button');
   t.querySelector('span').textContent=msg;b.hidden=!undo;
   b.onclick=()=>{undo&&undo();t.classList.remove('on');toast('Rückgängig gemacht.')};
-  t.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('on'),undo?5000:2500);
+  t.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('on'),undo?UNDO_MS:2500);
 }
 
 /* ---------- Ansichten ---------- */
-let v={s:'home'},tab='players',mcat='g',vE='',extra=false,copyTxt='';
+let v={s:'home'},tab='players',mcat='g',vE='',extra=false,copyTxt='',acc='login',lastInv=null;
 const stack=[];
 function go(n){stack.push(v);v=n;extra=false;copyTxt='';window.scrollTo(0,0);render()}
 function back(){v=stack.pop()||{s:'home'};extra=false;copyTxt='';render()}
@@ -234,18 +312,25 @@ function render(){
   const a=document.activeElement;
   if(a&&a.closest&&a.closest('#app')&&a.matches('input,select,textarea')&&a.type!=='checkbox'&&(a.dataset.f||a.value)){dirty=true;return}
   dirty=false;
-  const eid=curId();if(fs){watchEv(eid);if(vE)watchEv(vE)}
+  const eid=curId();if(fs){watchEv(eid);if(vE)watchEv(vE);if(can.admin())watch('invl')}
   const ev=eid&&mem['evs/'+eid];
   $('#back').hidden=v.s==='home';
   const sub=ev?(ev.name?ev.name+' · ':'')+fdate(ev.date):'kein Abend aktiv';
   let title='Kegelabend';
   const html=(V[v.s]||V.home)(eid,ev,t=>title=t);
   $('#ttl').innerHTML=esc(title)+'<small>'+esc(sub)+'</small>';
-  $('#app').innerHTML=html;
+  $('#app').innerHTML=banner()+html;
   if(focusId){const f=document.getElementById(focusId);focusId='';f&&f.focus()}
+  setSync();
 }
 let focusId='';
 document.addEventListener('focusout',()=>setTimeout(()=>{if(dirty)render()},0));
+function banner(){
+  if(!club||v.s==='set')return '';
+  if(!uid&&syncState!=='loading')return `<div class="ban">Für den gemeinsamen Club ist jetzt eine Anmeldung nötig. <button class="sec" data-a="go" data-v="set" data-t="club">Anmelden</button></div>`;
+  if(noAccess)return `<div class="ban">Du bist (nicht mehr) Mitglied dieses Clubs. <button class="sec" data-a="go" data-v="set" data-t="club">Details</button></div>`;
+  return '';
+}
 
 const pinSvg='<svg viewBox="0 0 22 54" aria-hidden="true"><path d="M11 1c4 0 5 5 4 10-1 3-3 5-1 9 4 7 7 13 6 22-1 7-4 11-9 11s-8-4-9-11c-1-9 2-15 6-22 2-4 0-6-1-9C6 6 7 1 11 1z" fill="#fffaf2" stroke="#3b2414" stroke-width="1.5"/><path d="M7 15h8M7 18h8" stroke="#c8102e" stroke-width="2"/></svg>';
 
@@ -253,38 +338,44 @@ const V={
 home(eid,ev,T){
   T('Kegelabend');
   const ps=players();
-  if(!eid)return `<div class="hero"><div class="pins">${pinSvg.repeat(5)}</div><h2>Gut Holz!</h2><p class="note">Starte den Abend, dann können Getränke, Essen und Strafen gebucht werden.</p>
+  if(!eid)return `<div class="hero"><div class="pins">${pinSvg.repeat(5)}</div><h2>Gut Holz!</h2>
+    ${can.evs()?`<p class="note">Starte den Abend, dann können Getränke, Essen und Strafen gebucht werden.</p>
     <div class="row"><input id="evname" placeholder="Name (optional), z. B. Weihnachtskegeln"></div>
-    <div class="row"><button class="pri" data-a="start">Abend vom ${fdate(today())} starten</button></div></div>
-    ${ps.length?'':'<p class="note" style="text-align:center">Tipp: Spieler und Preise legst du unter Einstellungen an.</p>'}
+    <div class="row"><button class="pri" data-a="start">Abend vom ${fdate(today())} starten</button></div>`
+    :`<p class="note">Es läuft noch kein Abend. Den startet der Schriftführer.</p>`}</div>
+    ${ps.length||!can.evs()?'':'<p class="note" style="text-align:center">Tipp: Spieler und Preise legst du unter Einstellungen an.</p>'}
     <div class="row"><button class="sec" data-a="go" data-v="set">Einstellungen</button>${evs().length?'<button class="sec" data-a="go" data-v="hist">Frühere Abende</button>':''}</div>`;
-  const en=entries(eid);
-  const body=ps.length?`<div class="grid">${ps.map(p=>`<button class="pl" data-a="pl" data-id="${esc(p.id)}"><b>${esc(p.name)}</b><span>${eur(sum(en.filter(e=>e.pid===p.id)))}</span></button>`).join('')}</div>`
-   :`<div class="empty"><p>Noch keine Spieler angelegt.</p><button class="pri" data-a="go" data-v="set" data-t="players">Spieler anlegen</button></div>`;
-  return `<h2>Wer bestellt?</h2>${body}
+  const en=entries(eid),me=myPid();
+  const order=me?[...ps.filter(p=>p.id===me),...ps.filter(p=>p.id!==me)]:ps;
+  const body=ps.length?`<div class="grid">${order.map(p=>`<button class="pl${p.id===me?' me':''}" data-a="pl" data-id="${esc(p.id)}"><b>${esc(p.name)}${p.id===me?' <small>(ich)</small>':''}</b><span>${eur(sum(en.filter(e=>e.pid===p.id)))}</span></button>`).join('')}</div>`
+   :`<div class="empty"><p>Noch keine Spieler angelegt.</p>${can.evs()?'<button class="pri" data-a="go" data-v="set" data-t="players">Spieler anlegen</button>':''}</div>`;
+  return `<h2>${can.evs()||!club?'Wer bestellt?':'Kegelabend'}</h2>${body}
   <div class="row"><button class="pri" data-a="go" data-v="sum">Abendübersicht · ${eur(sum(en))}</button></div>
   <div class="row"><button class="sec" data-a="go" data-v="set">Einstellungen</button></div>`;
 },
 pl(eid,ev,T){
   const pid=v.id;T(pname(pid));
   const en=entries(eid).filter(e=>e.pid===pid);
-  const last=en[en.length-1];
+  const last=en[en.length-1],ok=can.bookFor(pid)&&!!eid;
+  const dis=ok?'':' disabled';
   return `<p class="note">Bisher heute</p><div class="big">${eur(sum(en))}</div><div style="height:16px"></div>
   <div class="tiles">
-   <button class="tile c-g" data-a="pick" data-c="g">Getränk<small>${en.filter(e=>e.c==='g').length} gebucht</small></button>
-   <button class="tile c-e" data-a="pick" data-c="e">Essen<small>${en.filter(e=>e.c==='e').length} gebucht</small></button>
-   <button class="tile c-s" data-a="pick" data-c="s">Strafe<small>${en.filter(e=>e.c==='s').length} gebucht</small></button>
+   <button class="tile c-g" data-a="pick" data-c="g"${dis}>Getränk<small>${en.filter(e=>e.c==='g').length} gebucht</small></button>
+   <button class="tile c-e" data-a="pick" data-c="e"${dis}>Essen<small>${en.filter(e=>e.c==='e').length} gebucht</small></button>
+   <button class="tile c-s" data-a="pick" data-c="s"${dis}>Strafe<small>${en.filter(e=>e.c==='s').length} gebucht</small></button>
    <button class="tile c-o" data-a="pov">Übersicht<small>alle Ausgaben</small></button>
   </div>
-  ${last?`<p class="note" style="margin-top:16px">Zuletzt: ${esc(last.n)} (${eur(last.p)}) <button class="dng" data-a="undo" data-doc="${esc(last.doc)}" data-id="${esc(last.id)}" style="margin-left:8px">Rückgängig</button></p>`:''}`;
+  ${ok?'':`<p class="note">${eid?'Du kannst nur für dich selbst buchen. Für andere bucht der Schriftführer.':'Es läuft noch kein Abend.'}</p>`}
+  ${last&&can.del()?`<p class="note" style="margin-top:16px">Zuletzt: ${esc(last.n)} (${eur(last.p)}) <button class="dng" data-a="undo" data-doc="${esc(last.doc)}" data-id="${esc(last.id||'')}" style="margin-left:8px">Rückgängig</button></p>`:''}`;
 },
 pick(eid,ev,T){
   const pid=v.id,c=v.c;T(pname(pid)+' · '+CAT[c].l);
+  if(!can.bookFor(pid))return '<div class="empty">Du kannst nur für dich selbst buchen.</div>';
   const en=entries(eid).filter(e=>e.pid===pid);
   const items=menu(c);
   const cnt=m=>en.filter(e=>e.n===m.n&&e.c===c).length;
   return `${items.length?`<div class="grid">${items.map(m=>{const k=cnt(m);return `<button class="it" style="--cc:${CC[c]}" data-a="add" data-id="${esc(m.id)}"><b>${esc(m.n)}</b><span>${eur(m.p)}</span>${k?`<em>${k}×</em>`:''}</button>`}).join('')}</div>`
-    :`<div class="empty"><p>Noch keine ${CAT[c].pl} in der Preisliste.</p><button class="sec" data-a="go" data-v="set" data-t="menu" data-c="${c}">Preisliste öffnen</button></div>`}
+    :`<div class="empty"><p>Noch keine ${CAT[c].pl} in der Preisliste.</p>${can.menu()?`<button class="sec" data-a="go" data-v="set" data-t="menu" data-c="${c}">Preisliste öffnen</button>`:''}</div>`}
   ${extra?`<h3>${c==='s'?'Andere Strafe':'Freier Eintrag'}</h3><div class="form"><input id="xn" placeholder="Bezeichnung" value="${c==='s'?'Strafe':''}"><input id="xp" inputmode="decimal" placeholder="Betrag €"><button class="pri" data-a="addx">Buchen</button></div>`
     :`<div class="row"><button class="sec" data-a="extra">${c==='s'?'Andere Strafe / Betrag …':'Anderer Artikel / Betrag …'}</button></div>`}
   <div class="row"><button class="pri" data-a="home">Fertig – zurück zu den Spielern</button></div>`;
@@ -297,12 +388,13 @@ pov(eid,ev,T){
     const rows={};for(const e of en.filter(x=>x.c===c)){const k=e.n+'|'+e.p;(rows[k]=rows[k]||[]).push(e)}
     const ks=Object.keys(rows);if(!ks.length)return '';
     const s=sum(en.filter(x=>x.c===c));
-    return `<div class="grp"><h4><span>${CAT[c].pl}</span><span>${eur(s)}</span></h4>${ks.map(k=>{const r=rows[k],l=r[r.length-1];return `<div class="ln"><div><b>${r.length}× ${esc(l.n)}</b><br><small>je ${eur(l.p)}</small></div><b>${eur(r.length*l.p)}</b><button class="mini" aria-label="Einen ${esc(l.n)} entfernen" data-a="undo" data-doc="${esc(l.doc)}" data-id="${esc(l.id)}">−</button></div>`}).join('')}</div>`;
+    return `<div class="grp"><h4><span>${CAT[c].pl}</span><span>${eur(s)}</span></h4>${ks.map(k=>{const r=rows[k],l=r[r.length-1];const by=club?[...new Set(r.map(x=>x.bn).filter(Boolean))]:[];
+      return `<div class="ln"><div><b>${r.length}× ${esc(l.n)}</b><br><small>je ${eur(l.p)}${by.length?' · eingetragen von '+esc(by.join(', ')):''}</small></div><b>${eur(r.length*l.p)}</b>${can.del()?`<button class="mini" aria-label="Einen ${esc(l.n)} entfernen" data-a="undo" data-doc="${esc(l.doc)}" data-id="${esc(l.id||'')}">−</button>`:'<span></span>'}</div>`}).join('')}</div>`;
   }).join('');
   return `${g||'<div class="empty">Noch nichts gebucht.</div>'}
   <div class="tot"><span>Gesamt</span><span>${eur(sum(en))}</span></div>
-  <div class="row"><button class="${paid&&paid.paid?'sec':'pri'}" data-a="paid" data-e="${esc(e2)}">${paid&&paid.paid?'✓ Bezahlt – wieder öffnen':'Als bezahlt markieren'}</button></div>
-  <p class="note">Mit „−“ wird jeweils ein Eintrag entfernt (Korrektur von Fehlbuchungen).</p>`;
+  ${can.pay()?`<div class="row"><button class="${paid&&paid.paid?'sec':'pri'}" data-a="paid" data-e="${esc(e2)}">${paid&&paid.paid?'✓ Bezahlt – wieder öffnen':'Als bezahlt markieren'}</button></div>`:paid&&paid.paid?'<p class="pd">✓ Bezahlt</p>':''}
+  <p class="note">${can.del()?'Mit „−“ wird jeweils ein Eintrag entfernt (Korrektur von Fehlbuchungen).':'Fehlbuchungen korrigiert der Schriftführer.'}</p>`;
 },
 sum(eid,ev,T){
   const e2=v.e||eid;const E=mem['evs/'+e2];
@@ -326,57 +418,136 @@ sum(eid,ev,T){
 hist(eid,ev,T){
   T('Frühere Abende');
   const l=evs();
-  return l.length?`<div class="lst">${l.map(e=>{const s=sum(entries(e.id));return `<button class="sec" style="justify-content:space-between" data-a="old" data-e="${esc(e.id)}"><span>${fdate(e.date)} ${esc(e.name||'')}${e.id===eid?' (aktuell)':''}</span><span>${fs&&e.id!==eid&&!loadedC['evs/'+e.id+'/p']?'öffnen':eur(s)}</span></button>`}).join('')}</div>`:'<div class="empty">Noch keine Abende.</div>';
+  return l.length?`<div class="lst">${l.map(e=>{const s=sum(entries(e.id));return `<button class="sec" style="justify-content:space-between" data-a="old" data-e="${esc(e.id)}"><span>${fdate(e.date)} ${esc(e.name||'')}${e.id===eid?' (aktuell)':''}</span><span>${fs&&e.id!==eid&&!loadedC['evs/'+e.id+'/b']?'öffnen':eur(s)}</span></button>`}).join('')}</div>`:'<div class="empty">Noch keine Abende.</div>';
 },
 set(eid,ev,T){
   T('Einstellungen');
-  const tb=[['players','Spieler'],['menu','Preisliste'],['ev','Abend'],['club','Gemeinsam']];
+  const tb=[['players','Spieler'],['menu','Preisliste'],['ev','Abend'],['club',club?'Club':'Gemeinsam']];
   let h=`<div class="seg">${tb.map(([k,l])=>`<button data-a="tab" data-t="${k}" aria-pressed="${tab===k}">${l}</button>`).join('')}</div>`;
   if(tab==='players'){
     const ps=players();
-    h+=`<div class="form" style="grid-template-columns:minmax(0,1fr) auto"><input id="np" placeholder="Name des Spielers" enterkeyhint="done"><button class="pri" data-a="addp">Hinzufügen</button></div>
+    if(!can.evs())h+=`<p class="note">Spieler verwalten Schriftführer und Admin.</p><div class="lst">${ps.map(p=>`<div class="grp" style="margin:0;padding:12px">${esc(p.name)}</div>`).join('')}</div>`;
+    else h+=`<div class="form" style="grid-template-columns:minmax(0,1fr) auto"><input id="np" placeholder="Name des Spielers" enterkeyhint="done"><button class="pri" data-a="addp">Hinzufügen</button></div>
     <h3>${ps.length} Spieler</h3><div class="lst">${ps.map((p,i)=>`<div class="li" style="grid-template-columns:minmax(0,1fr) auto auto auto"><input value="${esc(p.name)}" data-f="pn" data-id="${esc(p.id)}" aria-label="Name"><button class="mini" data-a="mv" data-id="${esc(p.id)}" data-d="-1" aria-label="nach oben" ${i?'':'disabled'}>↑</button><button class="mini" data-a="mv" data-id="${esc(p.id)}" data-d="1" aria-label="nach unten" ${i<ps.length-1?'':'disabled'}>↓</button><button class="dng" data-a="delp" data-id="${esc(p.id)}" data-confirm>Entfernen</button></div>`).join('')}</div>
     <p class="note">Entfernte Spieler bleiben in früheren Abrechnungen erhalten.</p>`;
   }
   if(tab==='menu'){
     const items=menu(mcat);
     h+=`<div class="seg">${['g','e','s'].map(c=>`<button data-a="mcat" data-c="${c}" aria-pressed="${mcat===c}">${CAT[c].pl}</button>`).join('')}</div>`;
-    if(mcat==='s'&&!items.length)h+=`<div class="row" style="margin-top:0"><button class="sec" data-a="preset">Typische Strafen vorschlagen</button></div>`;
-    h+=`<h3>${CAT[mcat].l} hinzufügen</h3><div class="form"><input id="mn" placeholder="Bezeichnung" enterkeyhint="next"><input id="mp" inputmode="decimal" placeholder="Preis €" enterkeyhint="done"><button class="pri" data-a="addm">+</button></div>
-    <h3>${items.length} ${CAT[mcat].pl}</h3><div class="lst">${items.map(m=>`<div class="li"><input value="${esc(m.n)}" data-f="mn" data-id="${esc(m.id)}" aria-label="Bezeichnung"><input value="${p2(m.p)}" inputmode="decimal" data-f="mp" data-id="${esc(m.id)}" aria-label="Preis"><button class="dng" data-a="delm" data-id="${esc(m.id)}" data-confirm>✕</button></div>`).join('')}</div>`;
+    if(!can.menu())h+=`<p class="note">Die Preisliste pflegen Kassenwart und Admin.</p><div class="grp">${items.map(m=>`<div class="ln"><span>${esc(m.n)}</span><b>${eur(m.p)}</b><span></span></div>`).join('')||'<p class="note">Leer.</p>'}</div>`;
+    else{
+      if(mcat==='s'&&!items.length)h+=`<div class="row" style="margin-top:0"><button class="sec" data-a="preset">Typische Strafen vorschlagen</button></div>`;
+      h+=`<h3>${CAT[mcat].l} hinzufügen</h3><div class="form"><input id="mn" placeholder="Bezeichnung" enterkeyhint="next"><input id="mp" inputmode="decimal" placeholder="Preis €" enterkeyhint="done"><button class="pri" data-a="addm">+</button></div>
+      <h3>${items.length} ${CAT[mcat].pl}</h3><div class="lst">${items.map(m=>`<div class="li"><input value="${esc(m.n)}" data-f="mn" data-id="${esc(m.id)}" aria-label="Bezeichnung"><input value="${p2(m.p)}" inputmode="decimal" data-f="mp" data-id="${esc(m.id)}" aria-label="Preis"><button class="dng" data-a="delm" data-id="${esc(m.id)}" data-confirm>✕</button></div>`).join('')}</div>`;
+    }
   }
   if(tab==='ev'){
-    if(ev)h+=`<h3>Aktueller Abend</h3><div class="li p2" style="grid-template-columns:minmax(0,1fr) minmax(0,1fr)"><input value="${esc(ev.name||'')}" placeholder="Name des Abends" data-f="evn"><input type="date" value="${esc(ev.date)}" data-f="evd"></div>
+    if(ev&&can.evs())h+=`<h3>Aktueller Abend</h3><div class="li p2" style="grid-template-columns:minmax(0,1fr) minmax(0,1fr)"><input value="${esc(ev.name||'')}" placeholder="Name des Abends" data-f="evn"><input type="date" value="${esc(ev.date)}" data-f="evd"></div>
       <div class="row"><button class="dng" data-a="newev" data-confirm style="min-height:56px">Abend abschließen &amp; neuen beginnen</button></div>
       <p class="note">Der aktuelle Abend bleibt unter „Frühere Abende“ erhalten.</p>`;
-    else h+=`<p class="note">Kein Abend aktiv – starte ihn auf der Startseite.</p>`;
+    else if(ev)h+=`<h3>Aktueller Abend</h3><p>${esc(ev.name||'')} ${fdate(ev.date)}</p><p class="note">Abende verwalten Schriftführer und Admin.</p>`;
+    else h+=`<p class="note">Kein Abend aktiv${can.evs()?' – starte ihn auf der Startseite':''}.</p>`;
     h+=`<div class="row"><button class="sec" data-a="go" data-v="hist">Frühere Abende ansehen</button></div>
     <h3>Datensicherung</h3><p class="note">${club?'Die Daten liegen im Club-Speicher und auf diesem Handy. Eine Sicherung ist trotzdem sinnvoll.':'Alle Daten liegen nur auf diesem Handy. Lade ab und zu eine Sicherung herunter – damit kannst du auch auf ein anderes Gerät umziehen.'}</p>
     <div class="row" style="margin-top:0"><button class="sec" data-a="dl">Sicherung herunterladen</button>${club?'':'<button class="dng" data-a="rest" data-confirm style="min-height:56px">Sicherung einspielen (ersetzt alles)</button>'}</div>
     <div class="row"><button class="sec" data-a="backup">Alle Daten als Text kopieren</button></div><div id="cpbox"></div>
     <p class="note" style="margin-top:24px">Kegelabend Version ${APP_VERSION}</p>`;
   }
-  if(tab==='club')h+=clubView();
+  if(tab==='club'){if(FB)ensureFb();h+=clubView()}
   return h;
 }
 };
 
+/* ---------- Club, Konto, Mitglieder ---------- */
+const opt=(val,label,sel)=>`<option value="${esc(val)}"${val===sel?' selected':''}>${esc(label)}</option>`;
+const roleSel=(sel,attrs)=>`<select ${attrs}>${Object.entries(ROLES).map(([k,l])=>opt(k,l,sel)).join('')}</select>`;
+const pidSel=(sel,attrs)=>`<select ${attrs}>${opt('','– kein Spieler –',sel)}${players().map(p=>opt(p.id,p.name,sel)).join('')}</select>`;
 function clubView(){
   if(!FB)return `<div class="empty"><p><b>Gemeinsames Buchen ist noch nicht eingerichtet.</b></p><p class="note">Dafür braucht die App einen Firebase-Zugang. Die Anleitung steht im Projekt unter docs/FIREBASE-EINRICHTUNG.md.</p></div>`;
-  if(club)return `<h3>Euer Club-Code</h3><div class="hero"><div class="big" style="font-size:30px;letter-spacing:.04em">${esc(showCode(club))}</div>
-    <p class="note">Wer diesen Code in der App eingibt, sieht und bucht dieselben Spieler, Preise und Abende. Gebt ihn nur an Clubmitglieder weiter.</p></div>
-    <div class="row"><button class="pri" data-a="invite">Einladung kopieren (für WhatsApp)</button><button class="sec" data-a="ccode">Nur Code kopieren</button></div><div id="cpbox"></div>
-    <p class="note">Ohne Netz bucht die App normal weiter und gleicht ab, sobald wieder Verbindung besteht. Der Punkt oben rechts zeigt den Stand.</p>
-    ${syncErr&&!/unavailable|offline|network/.test(syncErr)?`<p class="note" style="color:var(--red)">Letzter Fehler: ${esc(syncErr)}</p>`:''}
-    <h3>Verbindung trennen</h3><p class="note">Dieses Handy bucht dann wieder nur für sich. Die bisherigen Daten bleiben darauf erhalten.</p>
-    <div class="row" style="margin-top:0"><button class="dng" data-a="leave" data-confirm style="min-height:56px">Vom Club trennen</button></div>`;
-  const has=Object.keys(mem).length>0;
-  return `<p>Mit einem gemeinsamen Club buchen mehrere Handys gleichzeitig und sehen live dieselben Daten.</p>
-  <h3>Club beitreten</h3><p class="note">Code von einem Clubmitglied eingeben.${has?' <b>Die Daten auf diesem Handy werden dabei durch die des Clubs ersetzt.</b>':''}</p>
-  <div class="form" style="grid-template-columns:minmax(0,1fr) auto"><input id="jc" placeholder="XXXX-XXXX-XXXX" autocapitalize="characters" autocomplete="off" spellcheck="false" enterkeyhint="go"><button class="pri" data-a="join" ${has?'data-confirm':''}>Beitreten</button></div>
-  ${has?'<div class="row"><button class="sec" data-a="dl">Vorher Sicherung herunterladen</button></div>':''}
-  <h3>Neuen Club anlegen</h3><p class="note">Nur einmal nötig, von einer Person. ${has?'Die Spieler, Preise und Abende dieses Handys werden in den Club übernommen.':''} Danach den Code an die anderen schicken.</p>
-  <div class="row" style="margin-top:0"><button class="sec" data-a="mkclub" data-confirm>Neuen Club anlegen</button></div>`;
+  if(!fbReady||syncState==='loading')return '<p class="note">Verbinde …</p>';
+  if(syncState==='err'&&!fb)return `<div class="empty"><p>Die Anmeldung braucht beim ersten Mal Internet.</p><button class="sec" data-a="retry">Erneut versuchen</button></div>`;
+  if(!uid)return accountForms();
+  const me=myMem();
+  let h=`<div class="grp" style="padding:12px"><b>${esc(me&&me.name||user&&user.email||'Angemeldet')}</b>${me?` · ${ROLES[me.role]||me.role}`:''}<br><small class="note">${esc(user&&user.email||'')}</small></div>`;
+  if(!club||noAccess){
+    h+=noAccess?`<p>Du bist in diesem Club nicht (mehr) Mitglied. Lass dir vom Admin eine neue Einladung geben.</p>`:`<p>Du bist angemeldet, aber noch in keinem Club.</p>`;
+    h+=`<h3>Einladung einlösen</h3><div class="form" style="grid-template-columns:minmax(0,1fr) auto"><input id="ic" placeholder="Einladungscode XXXX-XXXX" autocapitalize="characters" autocomplete="off" spellcheck="false"><button class="pri" data-a="redeem">Einlösen</button></div>
+    ${noAccess?'':`<h3>Neuen Club gründen</h3><p class="note">Du wirst Admin. Spieler, Preise und Abende dieses Handys werden übernommen.</p><div class="row" style="margin-top:0"><button class="sec" data-a="found" data-confirm>Club gründen</button></div>`}
+    <div class="row"><button class="dng" data-a="logout" data-confirm style="min-height:52px">Abmelden</button></div>`;
+    return h;
+  }
+  const ms=members();
+  if(can.admin()){
+    const invs=list('invl').filter(i=>!ms.some(m=>m.inv===i.id)&&(i.exp||0)>Date.now()).sort((a,b)=>(b.t||0)-(a.t||0));
+    h+=`<h3>Mitglied einladen</h3><div class="form" style="grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto">${pidSel('','id="ip" aria-label="Spieler"')}${roleSel('mitglied','id="ir" aria-label="Rolle"')}<button class="pri" data-a="mkinv">Einladen</button></div>
+    <p class="note">Spieler wählen, für den die Person buchen darf. Die Einladung gilt 7 Tage und nur einmal.</p>
+    ${lastInv?`<div class="hero" style="margin-top:10px"><div class="big" style="font-size:28px">${esc(showCode(lastInv.code))}</div><p class="note">Einladung für ${esc(lastInv.pid?pname(lastInv.pid):'(kein Spieler)')} als ${ROLES[lastInv.role]}</p><div class="row"><button class="pri" data-a="cpinv">Einladung kopieren (für WhatsApp)</button></div><div id="cpbox"></div></div>`:''}
+    ${invs.length?`<h3>Offene Einladungen</h3><div class="lst">${invs.map(i=>`<div class="li" style="grid-template-columns:minmax(0,1fr) auto"><span><b>${esc(showCode(i.id))}</b> · ${esc(i.pid?pname(i.pid):'kein Spieler')} · ${ROLES[i.role]} · bis ${fday(i.exp)}</span><button class="dng" data-a="rminv" data-id="${esc(i.id)}" data-confirm>Zurückziehen</button></div>`).join('')}</div>`:''}`;
+  }
+  h+=`<h3>${ms.length} Mitglieder</h3><div class="lst">${ms.map(m=>{const self=m.id===uid;
+    if(!can.admin())return `<div class="grp" style="margin:0;padding:10px 12px"><b>${esc(m.name)}</b> · ${ROLES[m.role]||esc(m.role)}${m.pid?` · spielt als ${esc(pname(m.pid))}`:''}</div>`;
+    return `<div class="grp" style="margin:0;padding:10px 12px"><b>${esc(m.name)}</b>${self?' (du)':''}<br><small class="note">${esc(m.email||'')}</small>
+      <div class="mrow">${pidSel(m.pid||'',`data-f="mpid" data-id="${esc(m.id)}" aria-label="Spieler"`)}${roleSel(m.role,`data-f="mrole" data-id="${esc(m.id)}" aria-label="Rolle"${self?' disabled':''}`)}${self?'':`<button class="dng" data-a="rmmem" data-id="${esc(m.id)}" data-confirm>Entfernen</button>`}</div></div>`}).join('')}</div>
+  ${can.admin()?'<p class="note">Die eigene Rolle kann nur ein anderer Admin ändern.</p>':''}
+  <p class="note">Ohne Netz bucht die App weiter und gleicht ab, sobald wieder Verbindung besteht. Der Punkt oben rechts zeigt den Stand.</p>
+  ${syncErr&&!/unavailable|offline|network/.test(syncErr)?`<p class="note" style="color:var(--red)">Letzter Fehler: ${esc(syncErr)}</p>`:''}
+  <h3>Abmelden</h3><p class="note">Dieses Handy bucht dann nicht mehr im Club. Die bisherigen Daten bleiben als Kopie darauf.</p>
+  <div class="row" style="margin-top:0"><button class="dng" data-a="logout" data-confirm style="min-height:52px">Abmelden</button></div>`;
+  return h;
+}
+function accountForms(){
+  const legacy=!!club;
+  const tabs=[['login','Anmelden'],['reg','Mit Einladung registrieren'],['found',legacy?'Club übernehmen':'Club gründen']];
+  let h=legacy?`<div class="ban">Ab Version 1.2 meldet sich jedes Mitglied mit eigenem Konto an. Wer den Club angelegt hat, übernimmt ihn als Admin („Club übernehmen“) und lädt die anderen ein.</div>`:`<p>Mit einem Club-Konto buchen mehrere Handys gleichzeitig und sehen live dieselben Daten.</p>`;
+  h+=`<div class="seg">${tabs.map(([k,l])=>`<button data-a="acc" data-t="${k}" aria-pressed="${acc===k}">${l}</button>`).join('')}</div>`;
+  const em=`<input id="ae" type="email" autocomplete="email" placeholder="E-Mail" enterkeyhint="next">`;
+  const pw=n=>`<input id="apw" type="password" autocomplete="${n?'new-password':'current-password'}" placeholder="Passwort${n?' (mind. 6 Zeichen)':''}" enterkeyhint="go">`;
+  if(acc==='login')h+=`<div class="lst">${em}${pw(0)}<button class="pri" data-a="login">Anmelden</button><button class="sec" data-a="reset">Passwort vergessen</button></div>`;
+  if(acc==='reg')h+=`<p class="note">Den Einladungscode bekommst du vom Admin.</p><div class="lst"><input id="ic" placeholder="Einladungscode XXXX-XXXX" autocapitalize="characters" autocomplete="off" spellcheck="false"><input id="an" autocomplete="name" placeholder="Dein Name">${em}${pw(1)}<button class="pri" data-a="register">Konto anlegen und beitreten</button></div>`;
+  if(acc==='found')h+=`<p class="note">${legacy?'Du wirst Admin des bestehenden Clubs. Das geht nur einmal – danach treten alle anderen per Einladung bei.':'Du wirst Admin. Spieler, Preise und Abende dieses Handys werden in den Club übernommen.'}</p><div class="lst"><input id="an" autocomplete="name" placeholder="Dein Name">${em}${pw(1)}<button class="pri" data-a="foundnew">${legacy?'Konto anlegen und Club übernehmen':'Konto anlegen und Club gründen'}</button></div>`;
+  return h;
+}
+let busy=false,clubFlow=false;
+async function act(fn){
+  if(busy)return;busy=true;document.activeElement&&document.activeElement.blur&&document.activeElement.blur();
+  try{if(!navigator.onLine)throw {code:'auth/network-request-failed'};await ensureFb();await fn()}
+  catch(e){toast(String(e&&e.code||'').startsWith('auth/')?authMsg(e):e&&e.msg?e.msg:'Fehler: '+((e&&(e.code||e.message))||e))}
+  finally{busy=false;clubFlow=false;render()}
+}
+const val=id=>(($('#'+id)||{}).value||'').trim();
+async function createAccount(){
+  const name=val('an'),email=val('ae'),pw=($('#apw')||{}).value||'';
+  if(!name)throw {msg:'Bitte deinen Namen eingeben.'};
+  const c=await fb.createUserWithEmailAndPassword(auth,email,pw);
+  user=c.user;uid=c.user.uid;acct=true;persist();
+  return name;
+}
+async function redeem(code,name){
+  const tok=normCode(code);
+  if(!/^[A-HJ-NP-Z2-9]{8}$/.test(tok))throw {msg:'Ungültiger Einladungscode (8 Zeichen, z. B. ABCD-EFGH).'};
+  const s=await fb.getDoc(fb.doc(fdb,'invites/'+tok));
+  const inv=s.exists()&&s.data();
+  if(!inv)throw {msg:'Diese Einladung gibt es nicht (mehr).'};
+  if(inv.usedBy)throw {msg:'Diese Einladung wurde schon benutzt.'};
+  if(inv.exp&&inv.exp.toMillis()<Date.now())throw {msg:'Diese Einladung ist abgelaufen.'};
+  const b=fb.writeBatch(fdb);
+  b.set(fb.doc(fdb,'clubs/'+inv.club+'/members/'+uid),{name:name||(user&&user.email)||'Mitglied',email:(user&&user.email)||'',role:inv.role,pid:inv.pid||'',inv:tok,t:Date.now()});
+  b.update(fb.doc(fdb,'invites/'+tok),{usedBy:uid});
+  b.set(fb.doc(fdb,'users/'+uid),{club:inv.club});
+  await b.commit();
+  useClub(inv.club);startWatch();home();toast('Willkommen im Club!');
+}
+async function foundClub(name){
+  const legacy=!!club,code=legacy?club:newCode();
+  const b=fb.writeBatch(fdb);
+  b.set(fb.doc(fdb,'clubs/'+code),{owner:uid,t:Date.now()});
+  b.set(fb.doc(fdb,'clubs/'+code+'/members/'+uid),{name:name||'Admin',email:(user&&user.email)||'',role:'admin',pid:'',t:Date.now()});
+  b.set(fb.doc(fdb,'users/'+uid),{club:code});
+  try{await b.commit()}catch(e){if(e&&e.code==='permission-denied')throw {msg:legacy?'Dieser Club wurde bereits von jemand anderem übernommen. Bitte lass dich vom Admin einladen.':'Club konnte nicht angelegt werden.'};throw e}
+  if(!legacy){club=code;pend={};for(const p of Object.keys(mem)){if(isBooking(p))mem[p]={...mem[p],by:uid,bn:name||''};pend[p]={d:false,n:++seq}}}
+  else for(const p of Object.keys(pend))delete pend[p].q;
+  persist();startWatch();tab='club';
+  toast(legacy?'Club übernommen – du bist Admin. Trag unten ein, welcher Spieler du bist.':'Club gegründet – du bist Admin. Trag unten ein, welcher Spieler du bist.');
 }
 
 /* ---------- Aktionen ---------- */
@@ -386,37 +557,54 @@ function addMenu(n,p,c){
   if(ex)put('menu/'+ex.id,{n:ex.n,p,c,o:ex.o||0});else put('menu/'+rid(),{n:n.trim(),p,c,o:nextO('menu')});
 }
 const A={
-  start(){document.activeElement&&document.activeElement.blur();const n=($('#evname')||{}).value||'';const id='e'+today().replace(/-/g,'')+rid().slice(-4);put('evs/'+id,{date:today(),name:n.trim(),t:Date.now()});put('meta/cur',{eid:id});toast('Abend gestartet – Gut Holz!')},
+  start(){if(!can.evs())return;document.activeElement&&document.activeElement.blur();const n=($('#evname')||{}).value||'';const id='e'+today().replace(/-/g,'')+rid().slice(-4);put('evs/'+id,{date:today(),name:n.trim(),t:Date.now()});put('meta/cur',{eid:id});toast('Abend gestartet – Gut Holz!')},
   go(b){if(b.dataset.t)tab=b.dataset.t;if(b.dataset.c)mcat=b.dataset.c;go({s:b.dataset.v})},
   home,
   pl(b){go({s:'pl',id:b.dataset.id})},
-  pick(b){go({s:'pick',id:v.id,c:b.dataset.c})},
+  pick(b){if(can.bookFor(v.id))go({s:'pick',id:v.id,c:b.dataset.c})},
   pov(){go({s:'pov',id:v.id})},
   pov2(b){go({s:'pov',id:b.dataset.id,e:b.dataset.e})},
   add(b){const m=mem['menu/'+b.dataset.id];if(m)addItem(v.id,{n:m.n,p:m.p,c:m.c})},
   extra(){extra=true;focusId='xp';render()},
   addx(){document.activeElement&&document.activeElement.blur();const n=($('#xn').value||'').trim()||CAT[v.c].l,p=num($('#xp').value);if(isNaN(p)){toast('Bitte einen gültigen Betrag eingeben.');return}addItem(v.id,{n,p,c:v.c});extra=false;render()},
-  undo(b){const d=mem[b.dataset.doc],it=d&&(d.items||[]).find(x=>x.id===b.dataset.id);removeEntry(b.dataset.doc,b.dataset.id);if(it)toast(it.n+' entfernt.',()=>{const d2=mem[b.dataset.doc]||{pid:d.pid,nm:d.nm,items:[]};put(b.dataset.doc,{...d2,items:[...(d2.items||[]),it]})})},
-  paid(b){const k='evs/'+b.dataset.e+'/pay/'+v.id;const cur=mem[k];put(k,{paid:!(cur&&cur.paid)})},
+  undo(b){
+    if(!can.del())return;const path=b.dataset.doc,d=mem[path];if(!d)return;
+    if(path.includes('/b/')){const it={...d};put(path,null);toast(it.n+' entfernt.',()=>put(path.replace(/[^/]+$/,rid()),{...it,t:Date.now(),by:uid,bn:myName()}));return}
+    const it=(d.items||[]).find(x=>x.id===b.dataset.id);removeEntry(path,b.dataset.id);
+    if(it)toast(it.n+' entfernt.',()=>{const d2=mem[path]||{pid:d.pid,nm:d.nm,items:[]};put(path,{...d2,items:[...(d2.items||[]),it]})});
+  },
+  paid(b){if(!can.pay())return;const k='evs/'+b.dataset.e+'/pay/'+v.id;const cur=mem[k];put(k,{paid:!(cur&&cur.paid)})},
   async copy(){await copyOut(copyTxt)},
   async backup(){await copyOut(JSON.stringify(mem))},
   old(b){vE=b.dataset.e;go({s:'sum',e:vE})},
   tab(b){tab=b.dataset.t;render()},
   mcat(b){mcat=b.dataset.c;render()},
-  addp(){const i=$('#np'),n=(i.value||'').trim();if(!n){i.focus();return}if(players().some(p=>p.name.toLowerCase()===n.toLowerCase())){toast(n+' gibt es schon.');return}i.value='';focusId='np';put('players/'+rid(),{name:n,o:nextO('players')})},
-  delp(b){const p=mem['players/'+b.dataset.id];if(p)put('players/'+b.dataset.id,{...p,off:true})},
-  mv(b){const ps=players(),i=ps.findIndex(p=>p.id===b.dataset.id),j=i+(+b.dataset.d);if(j<0||j>=ps.length)return;ps.forEach((p,k)=>{const o=k===i?j:k===j?i:k;if((p.o||0)!==o){const{id,...r}=p;put('players/'+id,{...r,o})}})},
-  addm(){const n=($('#mn').value||'').trim(),p=num($('#mp').value);if(!n){$('#mn').focus();return}if(isNaN(p)){toast('Bitte einen gültigen Preis eingeben.');$('#mp').focus();return}$('#mn').value='';$('#mp').value='';focusId='mn';addMenu(n,p,mcat)},
-  delm(b){put('menu/'+b.dataset.id,null)},
-  preset(){PRESET.forEach(([n,p])=>addMenu(n,p,'s'));toast('Strafen eingefügt – Beträge bei Bedarf anpassen.')},
-  newev(){put('meta/cur',{eid:''});vE='';home();toast('Abend abgeschlossen.')},
+  addp(){if(!can.evs())return;const i=$('#np'),n=(i.value||'').trim();if(!n){i.focus();return}if(players().some(p=>p.name.toLowerCase()===n.toLowerCase())){toast(n+' gibt es schon.');return}i.value='';focusId='np';put('players/'+rid(),{name:n,o:nextO('players')})},
+  delp(b){if(!can.evs())return;const p=mem['players/'+b.dataset.id];if(p)put('players/'+b.dataset.id,{...p,off:true})},
+  mv(b){if(!can.evs())return;const ps=players(),i=ps.findIndex(p=>p.id===b.dataset.id),j=i+(+b.dataset.d);if(j<0||j>=ps.length)return;ps.forEach((p,k)=>{const o=k===i?j:k===j?i:k;if((p.o||0)!==o){const{id,...r}=p;put('players/'+id,{...r,o})}})},
+  addm(){if(!can.menu())return;const n=($('#mn').value||'').trim(),p=num($('#mp').value);if(!n){$('#mn').focus();return}if(isNaN(p)){toast('Bitte einen gültigen Preis eingeben.');$('#mp').focus();return}$('#mn').value='';$('#mp').value='';focusId='mn';addMenu(n,p,mcat)},
+  delm(b){if(can.menu())put('menu/'+b.dataset.id,null)},
+  preset(){if(!can.menu())return;PRESET.forEach(([n,p])=>addMenu(n,p,'s'));toast('Strafen eingefügt – Beträge bei Bedarf anpassen.')},
+  newev(){if(!can.evs())return;put('meta/cur',{eid:''});vE='';home();toast('Abend abgeschlossen.')},
   dl(){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify({app:'kegelabend',v:APP_VERSION,mem},null,1)],{type:'application/json'}));a.download='kegelabend-sicherung-'+today()+'.json';document.body.append(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000)},
   rest(){$('#restore').click()},
-  mkclub(){club=newCode();pend={};for(const p of Object.keys(mem))pend[p]={d:false,n:++seq};persist();startSync();render();toast('Club angelegt. Code: '+showCode(club))},
-  join(){const c=normCode($('#jc').value);if(!/^[A-HJ-NP-Z2-9]{12}$/.test(c)){toast('Ungültiger Code. Er hat 12 Zeichen, z. B. ABCD-EFGH-JKLM (ohne 0, 1, I, O).');$('#jc').focus();return}club=c;mem={};pend={};vE='';persist();startSync();home();toast('Club beigetreten – Daten werden geladen.')},
-  leave(){club='';pend={};persist();location.reload()},
-  async ccode(){await copyOut(showCode(club))},
-  async invite(){await copyOut('Kegelabend-App: '+location.origin+location.pathname+'\nInstallieren, dann Einstellungen → Gemeinsam → Club beitreten.\nClub-Code: '+showCode(club))}
+  retry(){fbReady=null;ensureFb().then(render)},
+  acc(b){acc=b.dataset.t;render()},
+  login(){act(async()=>{await fb.signInWithEmailAndPassword(auth,val('ae'),($('#apw')||{}).value||'');toast('Angemeldet.')})},
+  reset(){act(async()=>{const e=val('ae');if(!e)throw {msg:'Bitte zuerst deine E-Mail-Adresse eingeben.'};await fb.sendPasswordResetEmail(auth,e);toast('E-Mail zum Zurücksetzen ist unterwegs.')})},
+  register(){const code=val('ic');clubFlow=true;act(async()=>{if(!normCode(code))throw {msg:'Bitte den Einladungscode eingeben.'};const name=await createAccount();await redeem(code,name)})},
+  foundnew(){clubFlow=true;act(async()=>{const name=await createAccount();await foundClub(name)})},
+  redeem(){const code=val('ic');act(async()=>{if(noAccess){stopWatch();club='';mem={};pend={};noAccess=false;persist()}await redeem(code,myName()||(user&&user.email||'').split('@')[0])})},
+  found(){act(async()=>{await foundClub((user&&user.email||'').split('@')[0])})},
+  logout(){act(async()=>{await fb.signOut(auth);stopWatch();club='';uid='';acct=false;pend={};persist();location.reload()})},
+  mkinv(){const pid=val('ip'),r=val('ir')||'mitglied';act(async()=>{
+    const code=newCode(8),exp=Date.now()+7*864e5,b=fb.writeBatch(fdb);
+    b.set(fb.doc(fdb,'invites/'+code),{club,role:r,pid,exp:fb.Timestamp.fromMillis(exp),by:uid,usedBy:null});
+    b.set(fb.doc(fdb,'clubs/'+club+'/invl/'+code),{role:r,pid,exp,t:Date.now()});
+    await b.commit();lastInv={code,role:r,pid,exp};toast('Einladung erstellt.')})},
+  async cpinv(){const i=lastInv;if(!i)return;await copyOut(`Du bist zur Kegelabend-App unseres Clubs eingeladen${i.pid?' (als '+pname(i.pid)+')':''}.\n1. App öffnen: ${location.origin+location.pathname}\n   iPhone: in Safari → Teilen → „Zum Home-Bildschirm“. Android: Chrome → ⋮ → „App installieren“.\n2. In der App: Einstellungen → Gemeinsam → „Mit Einladung registrieren“.\n3. Einladungscode: ${showCode(i.code)} (gültig bis ${fday(i.exp)}, nur einmal verwendbar)`)},
+  rminv(b){const id=b.dataset.id;act(async()=>{const bt=fb.writeBatch(fdb);bt.delete(fb.doc(fdb,'invites/'+id));bt.delete(fb.doc(fdb,'clubs/'+club+'/invl/'+id));await bt.commit();if(lastInv&&lastInv.code===id)lastInv=null;toast('Einladung zurückgezogen.')})},
+  rmmem(b){if(can.admin()&&b.dataset.id!==uid)put('members/'+b.dataset.id,null)}
 };
 async function copyOut(txt){
   try{await navigator.clipboard.writeText(txt);toast('In die Zwischenablage kopiert.')}
@@ -432,14 +620,18 @@ document.addEventListener('click',e=>{
 });
 document.addEventListener('keydown',e=>{
   if(e.key!=='Enter')return;const id=e.target.id;
-  if(id==='np')A.addp();else if(id==='mn')$('#mp').focus();else if(id==='mp')A.addm();else if(id==='xp'||id==='xn')A.addx();else if(id==='evname')A.start();else if(id==='jc'&&!document.querySelector('[data-a=join][data-confirm]'))A.join();
+  if(id==='np')A.addp();else if(id==='mn')$('#mp').focus();else if(id==='mp')A.addm();else if(id==='xp'||id==='xn')A.addx();else if(id==='evname')A.start();
+  else if(id==='apw'){const b=document.querySelector('[data-a=login],[data-a=register],[data-a=foundnew]');b&&b.click()}
 });
 document.addEventListener('change',e=>{
   const t=e.target,f=t.dataset.f;if(!f)return;const id=t.dataset.id;
-  if(f==='pn'){const p=mem['players/'+id],n=t.value.trim();if(p&&n&&n!==p.name)put('players/'+id,{...p,name:n})}
-  else if(f==='mn'){const m=mem['menu/'+id],n=t.value.trim();if(m&&n&&n!==m.n)put('menu/'+id,{...m,n})}
-  else if(f==='mp'){const m=mem['menu/'+id],p=num(t.value);if(!m)return;if(isNaN(p)){t.value=p2(m.p);toast('Ungültiger Preis.');return}if(p!==m.p)put('menu/'+id,{...m,p})}
-  else if(f==='evn'||f==='evd'){const eid=curId(),ev=mem['evs/'+eid];if(!ev)return;const k=f==='evn'?'name':'date';const val=t.value.trim();if(k==='date'&&!val)return;if(val!==ev[k])put('evs/'+eid,{...ev,[k]:val})}
+  if(f==='pn'&&can.evs()){const p=mem['players/'+id],n=t.value.trim();if(p&&n&&n!==p.name)put('players/'+id,{...p,name:n})}
+  else if(f==='mn'&&can.menu()){const m=mem['menu/'+id],n=t.value.trim();if(m&&n&&n!==m.n)put('menu/'+id,{...m,n})}
+  else if(f==='mp'&&can.menu()){const m=mem['menu/'+id],p=num(t.value);if(!m)return;if(isNaN(p)){t.value=p2(m.p);toast('Ungültiger Preis.');return}if(p!==m.p)put('menu/'+id,{...m,p})}
+  else if((f==='evn'||f==='evd')&&can.evs()){const eid=curId(),ev=mem['evs/'+eid];if(!ev)return;const k=f==='evn'?'name':'date';const val=t.value.trim();if(k==='date'&&!val)return;if(val!==ev[k])put('evs/'+eid,{...ev,[k]:val})}
+  else if((f==='mrole'||f==='mpid')&&can.admin()){const m=mem['members/'+id];if(!m)return;const k=f==='mrole'?'role':'pid';
+    if(k==='role'&&m.role==='admin'&&t.value!=='admin'&&members().filter(x=>x.role==='admin').length<2){t.value='admin';toast('Es muss mindestens einen Admin geben.');return}
+    if(m[k]!==t.value){const {id:_,...r}=m;put('members/'+id,{...r,[k]:t.value})}}
 });
 
 /* ---------- Sicherung einspielen ---------- */
@@ -453,7 +645,7 @@ $('#restore').addEventListener('change',async e=>{
 });
 
 /* ---------- Start ---------- */
-render();setSync();startSync();
+render();setSync();if(FB&&(club||acct))ensureFb();
 if('serviceWorker' in navigator&&location.protocol!=='file:')navigator.serviceWorker.register('sw.js').catch(()=>{});
 }
 </script>

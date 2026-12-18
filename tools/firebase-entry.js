@@ -1,8 +1,12 @@
 // Einstiegspunkt für das gebündelte Firebase-SDK (vendor/firebase.js).
 // Neu bauen mit: npm install && npm run build:firebase
 export { initializeApp } from 'firebase/app';
-export { getAuth, signInAnonymously, onAuthStateChanged, connectAuthEmulator } from 'firebase/auth';
+export {
+  getAuth, onAuthStateChanged, connectAuthEmulator, signOut,
+  createUserWithEmailAndPassword, signInWithEmailAndPassword, sendPasswordResetEmail
+} from 'firebase/auth';
 export {
   initializeFirestore, persistentLocalCache, persistentMultipleTabManager, memoryLocalCache,
-  collection, doc, setDoc, deleteDoc, onSnapshot, writeBatch, connectFirestoreEmulator
+  collection, doc, getDoc, setDoc, deleteDoc, onSnapshot, writeBatch, serverTimestamp, Timestamp,
+  connectFirestoreEmulator
 } from 'firebase/firestore';
