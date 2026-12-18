@@ -171,9 +171,28 @@ Festgelegt am 18.12.2026 vom Auftraggeber, umgesetzt in 1.2.0. F-71 bis F-73 (Be
 | Abrechnung kopieren | ✔ | ✔ | ✔ | ✔ |
 | Mitglieder einladen, Rollen ändern, entfernen | – | – | – | ✔ |
 
-Der Admin hat alle Rechte. Der Kassenwart hat zusätzlich zu den Mitgliederrechten Preise und „bezahlt“.
+Der Admin hat alle Rechte. Der Kassenwart hat zusätzlich zu den Mitgliederrechten Preise und „bezahlt“, ab 1.4.0 auch Kasse und Abrechnung (5.10).
 
 **Umsetzungshinweis zu „Rückgängig“:** Die App bietet „Rückgängig“ 5 Sekunden lang an. Die Datenbankregel lässt das Entfernen einer eigenen Buchung durch Mitglied oder Kassenwart nur zu, wenn sie von diesem Konto stammt und höchstens 15 Sekunden alt ist (Zeit des Servers) (Puffer für langsames Netz). Danach kann nur noch der Schriftführer oder Admin korrigieren.
+
+### 5.10 Clubverwaltung (ab 1.4.0)
+
+Übernommen aus dem Claude-Artefakt „Kegelclub“ (16.12.2026), das Funktionen der Clubmanager-App nachbildet (O-03). Auftrag vom 18.12.2026: „Die möchte ich wieder haben.“
+
+| ID | Anforderung | Q | Status |
+|---|---|---|---|
+| F-90 | Kasse: Kassenstand, offene Beträge gesamt und je Mitglied, Einnahmen und Ausgaben des Jahres, Kassenbuch. Jedes Mitglied sieht seinen eigenen Stand. | A | ✅ (1.4.0) |
+| F-91 | Kassenbuchungen: Zahlung, Gutschrift, Belastung (je Mitglied), Einnahme und Ausgabe (Kasse); löschen mit Rückgängig. | A | ✅ (1.4.0) |
+| F-92 | Abend abrechnen: Beträge je Mitglied (wählbar Getränke/Essen/Strafen) als offene Posten ins Kassenbuch, Fehlstrafe für Abwesende; wieder öffnen ersetzt die Buchungen. Gäste bleiben außen vor. | A | ✅ (1.4.0) |
+| F-93 | Monatsbeitrag für alle aktiven Mitglieder mit einem Tipp, höchstens einmal pro Monat angeboten. | E | ✅ (1.4.0) |
+| F-94 | Gäste am Abend, Runde für mehrere, Anwesenheit, Punkte, Tagessieger (automatisch meiste Punkte oder von Hand), Notiz. | E | ✅ (1.4.0) |
+| F-95 | Termine (auch als Serie) mit Zusage/Vielleicht/Absage; nächster Termin auf der Startseite. | E | ✅ (1.4.0) |
+| F-96 | Geburtstage je Spieler; Hinweis auf die nächsten 14/60 Tage und auf Geburtstage seit dem letzten Abend. | W | ✅ (1.4.0) |
+| F-97 | Statistik pro Jahr oder gesamt. | W | ✅ (1.4.0) |
+| F-98 | Umfragen mit einer Stimme pro Konto. | W | ✅ (1.4.0) |
+| F-99 | Club-Einstellungen: Name, Monatsbeitrag, Fehlstrafe, Anfangsbestand, Umfang der Abrechnung. Anleitung in der App. | E | ✅ (1.4.0) |
+
+**Rechte** (Ergänzung zu 5.9): Kasse, Abrechnung und Club-Einstellungen – Kassenwart und Admin. Gäste, Runde für mehrere, Anwesenheit, Punkte, Termine, Umfragen – Schriftführer und Admin. Zu-/Absagen und Abstimmen – jedes Mitglied für sich, Schriftführer und Admin auch für andere. Alle sehen alles.
 
 ## 6. Nicht-funktionale Anforderungen
 
@@ -223,18 +242,21 @@ Der Admin hat alle Rechte. Der Kassenwart hat zusätzlich zu den Mitgliederrecht
 ## 7. Bildschirme und Ablauf
 
 ```
-Navigationsleiste unten (immer sichtbar):  Buchen │ Abend │ Einstellungen
+Navigationsleiste unten (immer sichtbar):  Abend │ Kasse │ Termine │ Statistik │ Mehr
 
 Buchen ──► Spieler ──► Getränk / Essen / Strafe ──► Artikel antippen (bucht) ──► „Fertig“ ──► Buchen
                 └──► Übersicht (Spieler)
 Abend  ──► Abendübersicht ──► Zeile antippen ──► Übersicht (Spieler)
-Einstellungen: Spieler │ Preisliste │ Abend (frühere Abende, Sicherung, Version) │ Gemeinsam / Club
+       ──► Runde / für mehrere, Anwesenheit & Punkte, Gast dazu
+Kasse  ──► Mitglied ──► Kassenstand │ Zahlung / Gutschrift / Belastung / Einnahme / Ausgabe
+Termine ──► Neuer Termin │ Zu-/Absage
+Mehr: Anleitung │ Umfragen │ Spieler & Geburtstage │ Preisliste │ Frühere Abende │ Abend & Datensicherung │ Club-Einstellungen │ Konto & Mitglieder
 ```
 
 | Bildschirm | Inhalt |
 |---|---|
-| Startseite ohne Abend | Kegel-Grafik, „Gut Holz!“, Feld für den Abendnamen, „Abend vom TT.MM.JJJJ starten“, frühere Abende |
-| Startseite mit Abend | „Wer bestellt?“, Spielerknöpfe mit Initialen und Betrag; der Gesamtbetrag steht unten in der Leiste bei „Abend“ |
+| Startseite ohne Abend | Mein Kassenstand, Kegel-Grafik, „Gut Holz!“, Feld für den Abendnamen, „Abend vom TT.MM.JJJJ starten“, nächster Termin, Geburtstage, Anleitung, frühere Abende |
+| Startseite mit Abend | „Wer bestellt?“, Spieler- und Gastknöpfe mit Initialen, Betrag und Punkten; Runde / für mehrere, Anwesenheit & Punkte, Abendübersicht mit Gesamtbetrag, Gast dazu |
 | Spieler | Leiste „Buchen für …“ mit bisherigem Betrag, vier Kategorieflächen mit Anzahl der Buchungen, letzte Buchung mit Rückgängig |
 | Artikelliste | Leiste „… buchen für“, Artikelknöpfe mit Preis und Zähler, freier Eintrag, „Fertig“ |
 | Spielerübersicht | Gruppierte Positionen mit „−“, Gesamtbetrag, „bezahlt“ |
@@ -256,6 +278,12 @@ Im Club-Modus liegen dieselben Dokumente zusätzlich in Firestore unter `clubs/{
 | `evs/{eid}/b/{id}` | `pid`, `n`, `p`, `c`, `t`, `by` (Konto), `bn` (Name des Kontos), `ts` (Serverzeit) | Eine Buchung (ab 1.2.0) |
 | `evs/{eid}/p/{spielerId}__{geräteId}` | `pid`, `nm` (Name zum Zeitpunkt), `items[]` | Buchungen eines Spielers von einem Gerät (bis 1.1.0, weiter lesbar) |
 | `evs/{eid}/pay/{spielerId}` | `paid` | Bezahlt-Markierung |
+| `evs/{eid}` (ab 1.4.0 zusätzlich) | `guests[]`, `att`, `pts`, `win`, `note`, `closed`, `sum` | Gäste, Anwesenheit, Punkte, Tagessieger, Notiz, abgerechnet mit Summen |
+| `cfg/club` | `name`, `fee`, `absent`, `start`, `cats` | Club-Einstellungen |
+| `fin/{id}` | `k` (`pay`/`cr`/`ch`/`in`/`out`), `pid`, `a`, `d`, `txt`, `src`, `eid`, `ym` | Kassenbuch |
+| `dates/{id}` | `d`, `time`, `title`, `place` | Termin |
+| `rsvp/{terminId}__{spielerId}` | `did`, `pid`, `s` (`y`/`m`/`n`) | Zu-/Absage |
+| `polls/{id}`, `votes/{konto}` | `q`, `opts[]`, `closed` · `v` {Umfrage: Antwort} | Umfragen und Stimmen |
 | `members/{konto}` (nur Club) | `name`, `email`, `role`, `pid`, `inv` | Mitglied mit Rolle und Spieler |
 | `invl/{code}` (nur Club) | wie Einladung | Liste offener Einladungen für den Admin |
 
@@ -288,7 +316,7 @@ Die Aufteilung der Buchungen nach Gerät stammt aus der Claude-Version mit Abgle
 |---|---|---|
 | O-01 | GitHub-Repository und Veröffentlichung | Braucht ein mit Claude verbundenes GitHub-Konto. Für kostenloses GitHub Pages muss das Repository öffentlich sein. |
 | O-02 | Test auf echten Geräten | 1.0.0 ist nur in einem Desktop-Browser getestet (Buchen, Neuladen, Offline, Sicherung). Ausstehend: Installation und Betrieb auf iPhone und Android. |
-| O-03 | Daten aus der „Clubmanager“-App | Direktes Auslesen ist nicht möglich. Denkbar: Export (CSV/Excel/PDF) oder Screenshots von Mitgliederliste und Strafenkatalog übernehmen. Welche App genau genutzt wird, ist noch unklar. |
+| O-03 | Daten aus der „Clubmanager“-App | Direktes Auslesen ist nicht möglich. Die wichtigsten Funktionen sind seit 1.4.0 nachgebaut (5.10). Bestehende Daten (Mitglieder, Kassenstand) müssen von Hand übernommen werden; Export (CSV/Excel) oder Screenshots könnten helfen. |
 | O-04 | Speisekarte per Foto ohne Claude | Möglich z. B. mit Texterkennung auf dem Gerät, aber Preise und Bezeichnungen zuverlässig zuzuordnen ist aufwendig. |
 | O-05 | ~~Firebase-Projekt einrichten~~ | Erledigt am 18.12.2026: Projekt `kegelabend-b5271`, Firestore in `europe-west3` (Frankfurt), Regeln aus `firestore.rules` aktiv, anonyme Anmeldung an, kostenloser Spark-Tarif. Gegen das echte Projekt geprüft: Anmeldung, Lesen/Schreiben im Club sowie Ablehnung bei ungültigem Code, fremder Sammlung, fehlender Anmeldung und Abruf der Club-Liste. |
 | O-06 | Alte Abende löschen | Gibt es noch nicht. |

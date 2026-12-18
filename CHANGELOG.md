@@ -1,5 +1,21 @@
 # Änderungen
 
+## 1.4.0 – 2026-12-18
+
+Clubverwaltung aus dem Claude-Artefakt „Kegelclub“ übernommen (Funktionen nach Vorbild der Clubmanager-App).
+
+- Fünf Bereiche unten: **Abend**, **Kasse**, **Termine**, **Statistik**, **Mehr**.
+- **Kasse:** Kassenstand, offene Beträge je Mitglied, Kassenbuch mit Zahlung, Gutschrift, Belastung, Einnahme und Ausgabe; Monatsbeitrag mit einem Tipp; „Mein Kassenstand“ für jedes Mitglied.
+- **Abend abrechnen:** Der Kassenwart überträgt die Beträge des Abends (wählbar: Getränke, Essen, Strafen) als offene Posten ins Kassenbuch, Abwesende bekommen die Fehlstrafe. Wieder öffnen und neu abrechnen möglich.
+- **Am Abend:** Gäste, Runde für mehrere, Anwesenheit, Punkte, Tagessieger und Notiz; Geburtstagshinweis seit dem letzten Abend.
+- **Termine:** auch als Serie, mit Zusage/Vielleicht/Absage; Geburtstage der nächsten 60 Tage.
+- **Statistik** pro Jahr oder gesamt: Abende, Punkte, Schnitt, Tagessiege, Strafen, Getränke; Strafenkönig, Treueste Seele.
+- **Umfragen** mit einer Stimme pro Konto.
+- **Club-Einstellungen:** Clubname, Monatsbeitrag, Fehlstrafe, Anfangsbestand, was ins Kassenbuch geht.
+- **Anleitung** in der App.
+- Rechte: Kasse und Abrechnung Kassenwart/Admin; Gäste, Anwesenheit, Punkte, Termine und Umfragen Schriftführer/Admin; zu-/absagen und abstimmen jeder für sich. Die Datenbankregeln wurden entsprechend erweitert.
+- „Abend abschließen“ heißt jetzt „Abend beenden (ohne Abrechnung)“; abgerechnet wird in der Abendübersicht.
+
 ## 1.3.0 – 2026-12-18
 
 Freundlicheres Design, übersichtlichere Bedienung.

@@ -2,6 +2,7 @@
 
 Eine kleine Web-App, mit der man am Kegelabend Getränke, Essen und Strafen pro Spieler bucht und am Ende abrechnet.
 Sie läuft auf dem Handy ohne Internet und ohne Konto. Ohne weitere Einrichtung bleiben alle Daten auf dem Gerät.
+Dazu kommt eine kleine Clubverwaltung: Kasse mit Kassenbuch und Monatsbeitrag, Termine mit Zu- und Absagen, Geburtstage, Statistik und Umfragen.
 Mit einem gemeinsamen Club buchen mehrere Handys gleichzeitig und sehen live dieselben Daten. Seit Version 1.2.0 hat dabei jedes Mitglied ein eigenes Konto mit Rolle (Admin, Kassenwart, Schriftführer, Mitglied).
 
 ## Bedienung

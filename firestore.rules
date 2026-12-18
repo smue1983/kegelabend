@@ -7,7 +7,9 @@ rules_version = '2';
 //   alle Mitglieder: alles lesen, für den eigenen Spieler buchen,
 //                    eigene Buchung innerhalb kurzer Zeit zurücknehmen
 //   schrift, admin:  für alle buchen, Buchungen löschen, Abende und Spieler verwalten
-//   kasse, admin:    Preisliste pflegen, „bezahlt“ markieren
+//   kasse, admin:    Preisliste, „bezahlt“, Kasse und Kassenbuch, Abende abrechnen, Club-Einstellungen
+//   schrift, admin:  zusätzlich Gäste, Anwesenheit, Punkte, Termine, Umfragen
+//   alle Mitglieder: eigene Zu-/Absage, eigene Stimme
 //   admin:           Mitglieder einladen, Rollen ändern, entfernen
 // Beitritt nur per Einladung (einmalig, befristet) oder als Gründer eines neuen Clubs.
 
@@ -89,13 +91,48 @@ service cloud.firestore {
         allow read: if isMember(club);
         allow write: if hasRole(club, ['admin', 'kasse']);
       }
+      // Aktiver Abend; der Kassenwart beendet ihn beim Abrechnen
       match /meta/{id} {
+        allow read: if isMember(club);
+        allow write: if hasRole(club, ['admin', 'schrift', 'kasse']);
+      }
+      // Abend inkl. Gäste, Anwesenheit, Punkte, Notiz; der Kassenwart setzt beim Abrechnen „abgerechnet“
+      match /evs/{eid} {
+        allow read: if isMember(club);
+        allow write: if hasRole(club, ['admin', 'schrift', 'kasse']);
+      }
+      // Club-Einstellungen (Name, Beitrag, Fehlstrafe, Anfangsbestand) und Kassenbuch
+      match /cfg/{id} {
+        allow read: if isMember(club);
+        allow write: if hasRole(club, ['admin', 'kasse']);
+      }
+      match /fin/{id} {
+        allow read: if isMember(club);
+        allow write: if hasRole(club, ['admin', 'kasse']);
+      }
+      // Termine und Umfragen legen Schriftführer und Admin an
+      match /dates/{id} {
         allow read: if isMember(club);
         allow write: if hasRole(club, ['admin', 'schrift']);
       }
-      match /evs/{eid} {
+      match /polls/{id} {
         allow read: if isMember(club);
         allow write: if hasRole(club, ['admin', 'schrift']);
+      }
+      // Zu-/Absagen: jeder für den eigenen Spieler, Schriftführer und Admin für alle
+      match /rsvp/{id} {
+        allow read: if isMember(club);
+        allow create, update: if hasRole(club, ['admin', 'schrift'])
+                              || (isMember(club) && me(club).pid != ''
+                                  && request.resource.data.pid == me(club).pid
+                                  && id == request.resource.data.did + '__' + request.resource.data.pid);
+        allow delete: if hasRole(club, ['admin', 'schrift'])
+                      || (isMember(club) && me(club).pid != '' && resource.data.pid == me(club).pid);
+      }
+      // Stimmen: ein Dokument pro Konto, nur das eigene
+      match /votes/{uid} {
+        allow read: if isMember(club);
+        allow write: if isMember(club) && uid == request.auth.uid;
       }
       match /evs/{eid}/pay/{pid} {
         allow read: if isMember(club);
