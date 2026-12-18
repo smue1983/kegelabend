@@ -1,0 +1,249 @@
+# Anforderungsdokument: Kegelabend-App
+
+| | |
+|---|---|
+| Stand | 18.12.2026 |
+| Bezieht sich auf | Version 1.0.0 (Git-Tag `v1.0.0`) |
+| Entstehung | Nachträglich erstellt (Reverse Engineering) aus dem Entwicklungs-Chat und dem Quellcode |
+
+## 1. Zweck
+
+Die App protokolliert einen Kegelabend so einfach wie möglich. Pro Spieler werden **Strafen**, **Getränke** und **Speisen** gebucht. Am Ende zeigt sie, was jeder Spieler zahlen muss.
+
+**Oberste Priorität ist eine einfache und robuste Bedienung** (Vorgabe des Auftraggebers). Bei jeder Abwägung geht sie vor Funktionsumfang und Optik.
+
+## 2. Herkunft der Anforderungen
+
+Die Anforderungen stammen aus drei Quellen. In den Tabellen steht die Quelle in der Spalte **Q**:
+
+- **A**: ausdrücklich vom Auftraggeber verlangt
+- **E**: bei der Umsetzung ergänzt, um die Vorgabe „einfach und robust“ zu erfüllen
+- **P**: Änderung beim Wechsel auf die eigenständige Handy-App (Version 1.0.0)
+
+Die ursprüngliche Vorgabe des Auftraggebers, sinngemäß:
+
+> Ein Tool zur möglichst einfachen Protokollierung eines Kegelabends. Strafen, Getränke und Speisen sollen robust und aufwandsarm dokumentiert werden. Es gibt eine Datenbank mit den Preisen der Lokalität, die per Foto der Speisekarte eingelesen oder manuell eingegeben werden kann. Eingabe über ein Menü mit Buttons der Spielernamen. Nach Auswahl des Namens wählt man zwischen Strafe, Essen und Getränk hinzufügen, und ein Button führt zur Übersicht aller Ausgaben des Spielers an diesem Abend. Im nächsten Bildschirm erscheinen die passenden Buttons bzw. die Übersicht. Außerdem eine Gesamtübersicht des Abends mit dem Gesamtbetrag pro Spieler.
+
+Spätere Vorgaben:
+
+- Die App bekommt ein eigenes Projekt und wird versioniert.
+- Sie soll **auf dem Handy ohne Claude** laufen.
+
+Gefragt wurde außerdem, ob sich Daten aus einer „Clubmanager“-App auslesen lassen. Das ist offen (siehe Abschnitt 11).
+
+## 3. Begriffe
+
+| Begriff | Bedeutung |
+|---|---|
+| Abend | Ein Kegeltermin mit Datum und optionalem Namen. Es ist immer höchstens ein Abend aktiv. |
+| Spieler | Teilnehmer, für den gebucht wird. |
+| Artikel | Eintrag der Preisliste mit Bezeichnung, Preis und Kategorie. |
+| Kategorie | Getränk, Essen oder Strafe. |
+| Buchung | Ein gebuchter Artikel für einen Spieler an einem Abend, mit Zeitstempel. |
+| Strafenkasse | Summe aller Strafen eines Abends. |
+
+## 4. Nutzer und Einsatzumgebung
+
+- **Nutzer:** Mitglieder eines Kegelclubs, meist eine Person, die für alle bucht. Keine technischen Vorkenntnisse.
+- **Umgebung:** Kegelbahn bzw. Gaststätte, oft schlechtes oder kein Netz, wenig Aufmerksamkeit, eventuell nach ein paar Bier.
+- **Gerät:** Smartphone im Hochformat (iPhone und Android), Bedienung mit dem Daumen.
+
+## 5. Funktionale Anforderungen
+
+Status: ✅ umgesetzt in 1.0.0 · ⚠️ teilweise · ❌ entfallen · ⏳ offen
+
+### 5.1 Spieler
+
+| ID | Anforderung | Q | Status |
+|---|---|---|---|
+| F-01 | Spieler anlegen (Name), umbenennen und entfernen. | A | ✅ |
+| F-02 | Doppelte Namen werden abgelehnt (ohne Groß-/Kleinschreibung). | E | ✅ |
+| F-03 | Die Reihenfolge der Spieler lässt sich mit Hoch/Runter-Knöpfen ändern. | E | ✅ |
+| F-04 | Entfernen ist ein „weiches“ Löschen: Der Spieler verschwindet aus der Auswahl, bleibt in früheren Abrechnungen aber mit Namen erhalten. | E | ✅ |
+
+### 5.2 Preisliste
+
+| ID | Anforderung | Q | Status |
+|---|---|---|---|
+| F-10 | Preisliste mit den Kategorien Getränke, Essen und Strafen. | A | ✅ |
+| F-11 | Artikel von Hand anlegen, Bezeichnung und Preis ändern, löschen. | A | ✅ |
+| F-12 | Preise lassen sich mit Komma oder Punkt eingeben („2,40“ oder „2.40“). Ungültige oder negative Werte werden abgelehnt. | E | ✅ |
+| F-13 | Wird ein Artikel mit gleichem Namen in derselben Kategorie erneut angelegt, wird nur der Preis aktualisiert (kein Duplikat). | E | ✅ |
+| F-14 | Speisekarte per Foto einlesen: Getränke und Speisen mit Preisen werden erkannt, vor dem Übernehmen geprüft und korrigiert. | A | ❌ in 1.0.0 (siehe 10) |
+| F-15 | Vorschlag typischer Strafen per Knopf, solange die Strafenliste leer ist. | E | ✅ |
+
+Die vorgeschlagenen Strafen sind Annahmen und sollen an den Katalog des Clubs angepasst werden: Pudel (in die Rinne) 0,20 €, Kugel fallen gelassen 0,50 €, Übertreten 0,20 €, Zu spät gekommen 1,00 €, Handy am Tisch 0,50 €, Ohne Vereinskleidung 1,00 €.
+
+### 5.3 Abend
+
+| ID | Anforderung | Q | Status |
+|---|---|---|---|
+| F-20 | Einen Abend starten, mit heutigem Datum und optionalem Namen. | E | ✅ |
+| F-21 | Ohne aktiven Abend ist kein Buchen möglich; die Startseite bietet dann „Abend starten“ an. | E | ✅ |
+| F-22 | Name und Datum des aktiven Abends lassen sich ändern. | E | ✅ |
+| F-23 | Abend abschließen und neuen beginnen; der alte bleibt erhalten. | E | ✅ |
+| F-24 | Frühere Abende mit Gesamtbetrag auflisten und ihre Abendübersicht öffnen. | E | ✅ |
+
+### 5.4 Buchen
+
+| ID | Anforderung | Q | Status |
+|---|---|---|---|
+| F-30 | Die Startseite zeigt für jeden Spieler einen großen Knopf mit Namen und bisherigem Betrag des Abends. | A | ✅ |
+| F-31 | Nach Auswahl eines Spielers: vier große Flächen **Getränk**, **Essen**, **Strafe**, **Übersicht**. | A | ✅ |
+| F-32 | Nach Auswahl der Kategorie: Knöpfe aller Artikel dieser Kategorie mit Preis. Ein Tipp bucht den Artikel. | A | ✅ |
+| F-33 | Jeder Artikelknopf zeigt, wie oft der Spieler ihn an diesem Abend schon gebucht hat (z. B. „2×“). | E | ✅ |
+| F-34 | Man bleibt nach dem Buchen in der Liste (mehrere Artikel nacheinander). „Fertig“ führt direkt zurück zur Spielerauswahl. | E | ✅ |
+| F-35 | Freier Eintrag mit eigener Bezeichnung und eigenem Betrag (z. B. Sonderstrafe, Artikel nicht auf der Karte). | E | ✅ |
+| F-36 | Ist eine Kategorie leer, weist die Liste darauf hin und verlinkt zur Preisliste. | E | ✅ |
+| F-37 | Jede Buchung speichert Bezeichnung und Preis zum Zeitpunkt der Buchung. Spätere Preisänderungen ändern alte Buchungen nicht. | E | ✅ |
+
+### 5.5 Korrekturen
+
+| ID | Anforderung | Q | Status |
+|---|---|---|---|
+| F-40 | Nach jeder Buchung erscheint 5 Sekunden lang eine Meldung mit „Rückgängig“. | E | ✅ |
+| F-41 | Der Spielerbildschirm zeigt die letzte Buchung mit „Rückgängig“. | E | ✅ |
+| F-42 | In der Spielerübersicht entfernt „−“ je einen Eintrag einer Position; auch das lässt sich rückgängig machen. | E | ✅ |
+| F-43 | Löschen (Spieler, Artikel, Abend abschließen, Sicherung einspielen) erfordert zweimaliges Tippen. | E | ✅ |
+
+### 5.6 Übersichten
+
+| ID | Anforderung | Q | Status |
+|---|---|---|---|
+| F-50 | Spielerübersicht: alle Ausgaben des Abends, gruppiert nach Kategorie und nach Artikel („3× Pils, je 2,40 €, 7,20 €“), mit Zwischensummen und Gesamtbetrag. | A | ✅ |
+| F-51 | Abendübersicht: Tabelle mit Getränken, Essen, Strafen und Gesamtbetrag pro Spieler, Summenzeile, Gesamtbetrag des Abends und Strafenkasse. | A | ✅ |
+| F-52 | Ein Tipp auf eine Zeile der Abendübersicht öffnet die Übersicht dieses Spielers. | E | ✅ |
+| F-53 | Spieler pro Abend als „bezahlt“ markieren und wieder öffnen; in der Abendübersicht durch ✓ gekennzeichnet. | E | ✅ |
+| F-54 | Abrechnung als Text kopieren (zum Teilen per Messenger). Ist Kopieren nicht erlaubt, wird der Text zum Markieren angezeigt. | E | ✅ |
+
+### 5.7 Datensicherung
+
+| ID | Anforderung | Q | Status |
+|---|---|---|---|
+| F-60 | Sicherung aller Daten als JSON-Datei herunterladen. | P | ✅ |
+| F-61 | Sicherung einspielen; ersetzt alle Daten. Ungültige Dateien werden abgelehnt. | P | ✅ |
+| F-62 | Alle Daten als Text in die Zwischenablage kopieren. | E | ✅ |
+
+## 6. Nicht-funktionale Anforderungen
+
+### 6.1 Bedienbarkeit (höchste Priorität)
+
+| ID | Anforderung | Q | Status |
+|---|---|---|---|
+| N-01 | Buchen in höchstens drei Tipps: Spieler → Kategorie → Artikel. | A | ✅ |
+| N-02 | Große Bedienflächen: Spielerknöpfe mindestens 96 px hoch, Kategorien mindestens 104 px, alle Bedienelemente mindestens 44 px. | E | ✅ |
+| N-03 | Kategorien sind farblich unterscheidbar: Getränk Bernstein, Essen Braun, Strafe Rot. | E | ✅ |
+| N-04 | Jede Buchung wird sofort bestätigt (Meldung, kurze Vibration, sofern das Gerät sie unterstützt). | E | ✅ |
+| N-05 | Oben ist immer zu sehen, welcher Spieler bzw. Bildschirm gerade aktiv ist; ein Zurück-Knopf führt einen Schritt zurück. | E | ✅ |
+| N-06 | Eingaben lassen sich mit der Eingabetaste abschließen (Spieler, Artikel, freier Eintrag, Abendname). | E | ✅ |
+| N-07 | Bedienoberfläche komplett auf Deutsch, Beträge im deutschen Format („2,40 €“). | E | ✅ |
+| N-08 | Lesbar in hellem und dunklem Modus des Handys. | E | ✅ |
+
+### 6.2 Robustheit
+
+| ID | Anforderung | Q | Status |
+|---|---|---|---|
+| N-10 | Jede Änderung wird sofort gespeichert; Schließen der App oder ein leerer Akku kosten keine Buchung. | A | ✅ |
+| N-11 | Schutz gegen Doppeltipp: Derselbe Artikel für denselben Spieler wird innerhalb von 0,3 s nur einmal gebucht. | E | ✅ |
+| N-12 | Die App funktioniert vollständig ohne Internet. | P | ✅ |
+| N-13 | Speicherstatus oben rechts: grün „gespeichert“, rot bei Speicherfehler. | E | ✅ |
+| N-14 | Beträge werden auf Cent gerundet, damit keine Rundungsfehler entstehen. | E | ✅ |
+
+### 6.3 Plattform und Betrieb
+
+| ID | Anforderung | Q | Status |
+|---|---|---|---|
+| N-20 | Läuft auf dem Handy **ohne Claude**, ohne Konto und ohne Server-Backend. | A | ✅ |
+| N-21 | Installierbar auf dem Startbildschirm (iPhone und Android) mit eigenem Icon und Vollbild. | A | ✅ |
+| N-22 | Eine neue Version kommt beim nächsten Öffnen mit Netz automatisch auf installierte Handys. | P | ✅ |
+| N-23 | Kostenloser Betrieb über GitHub Pages. | P | ⏳ (Repository fehlt noch) |
+
+### 6.4 Datenschutz
+
+| ID | Anforderung | Q | Status |
+|---|---|---|---|
+| N-30 | Alle Daten (Namen, Buchungen) bleiben auf dem Gerät. Die App sendet nichts an Dritte. | P | ✅ |
+| N-31 | Der Programmcode enthält keine personenbezogenen Daten; das Repository darf daher öffentlich sein. | P | ✅ |
+
+## 7. Bildschirme und Ablauf
+
+```
+Startseite ──► Spieler ──► Getränk / Essen / Strafe ──► Artikel antippen (bucht) ──► „Fertig“ ──► Startseite
+   │              └──► Übersicht (Spieler)
+   ├──► Abendübersicht ──► Zeile antippen ──► Übersicht (Spieler)
+   └──► Einstellungen: Spieler │ Preisliste │ Abend (frühere Abende, Sicherung, Version)
+```
+
+| Bildschirm | Inhalt |
+|---|---|
+| Startseite ohne Abend | Kegel-Grafik, „Gut Holz!“, Feld für den Abendnamen, „Abend vom TT.MM.JJJJ starten“, Einstellungen, frühere Abende |
+| Startseite mit Abend | „Wer bestellt?“, Spielerknöpfe mit Betrag, Abendübersicht mit Gesamtbetrag, Einstellungen |
+| Spieler | Bisheriger Betrag, vier Kategorieflächen mit Anzahl der Buchungen, letzte Buchung mit Rückgängig |
+| Artikelliste | Artikelknöpfe mit Preis und Zähler, freier Eintrag, „Fertig“ |
+| Spielerübersicht | Gruppierte Positionen mit „−“, Gesamtbetrag, „bezahlt“ |
+| Abendübersicht | Tabelle, Strafenkasse, Text kopieren |
+| Einstellungen | Reiter Spieler, Preisliste, Abend |
+
+## 8. Datenmodell
+
+Gespeichert wird im Browser-Speicher (`localStorage`, Schlüssel `kegelabend.v1`) als Sammlung von Dokumenten unter Pfaden. Das Format stammt aus der Claude-Version und ist zu ihr kompatibel.
+
+| Pfad | Felder | Bedeutung |
+|---|---|---|
+| `players/{id}` | `name`, `o` (Reihenfolge), `off` (entfernt) | Spieler |
+| `menu/{id}` | `n` (Bezeichnung), `p` (Preis), `c` (`g`/`e`/`s`), `o` | Artikel der Preisliste |
+| `evs/{eid}` | `date` (JJJJ-MM-TT), `name`, `t` (Zeitstempel) | Abend |
+| `meta/cur` | `eid` | Aktiver Abend (leer = keiner) |
+| `evs/{eid}/p/{spielerId}__{geräteId}` | `pid`, `nm` (Name zum Zeitpunkt), `items[]` | Buchungen eines Spielers von einem Gerät |
+| `evs/{eid}/pay/{spielerId}` | `paid` | Bezahlt-Markierung |
+
+Eine Buchung in `items[]` hat: `id`, `n` (Bezeichnung), `p` (Preis), `c` (Kategorie), `t` (Zeitstempel).
+
+Die Aufteilung der Buchungen nach Gerät stammt aus der Claude-Version mit Abgleich zwischen mehreren Handys: Jedes Gerät schreibt nur seine eigenen Dokumente, so überschreiben sich Geräte nicht. Sie bleibt erhalten, damit ein späterer Mehrgeräte-Betrieb (Abschnitt 11) ohne Datenumbau möglich ist.
+
+## 9. Geschäftsregeln
+
+- **Betrag eines Spielers** = Summe der Preise seiner Buchungen am Abend.
+- **Gesamtbetrag des Abends** = Summe über alle Spieler; **Strafenkasse** = Summe aller Strafen.
+- Die Abendübersicht des aktiven Abends zeigt alle aktiven Spieler, auch ohne Buchung. Frühere Abende zeigen nur Spieler mit Buchungen.
+- Gruppiert wird in der Spielerübersicht nach Bezeichnung **und** Preis: Gleicher Artikel zu unterschiedlichem Preis ergibt zwei Zeilen.
+- Ein freier Eintrag ohne Bezeichnung heißt wie seine Kategorie („Strafe“, „Getränk“, „Essen“).
+
+## 10. Entfallene oder geänderte Anforderungen
+
+| Thema | Claude-Version | Version 1.0.0 | Grund |
+|---|---|---|---|
+| Speisekarte per Foto (F-14) | Claude las Fotos aus und schlug Einträge zur Prüfung vor | entfallen, nur manuelle Eingabe | Texterkennung brauchte Claude; Vorgabe N-20 hat Vorrang |
+| Mehrere Handys | Abgleich über die Claude-Datenbank, mehrere Personen buchen gleichzeitig | ein Handy pro Abend | ohne Server kein Abgleich |
+| Datensicherung | Daten lagen zusätzlich in der Claude-Datenbank | Sicherungsdatei (F-60, F-61) | Ausgleich für den fehlenden Server |
+| Schriftart | Google Font „Archivo“ | Systemschrift | Offline-Betrieb ohne externe Quellen |
+
+## 11. Offene Punkte und Ideen
+
+| ID | Thema | Notiz |
+|---|---|---|
+| O-01 | GitHub-Repository und Veröffentlichung | Braucht ein mit Claude verbundenes GitHub-Konto. Für kostenloses GitHub Pages muss das Repository öffentlich sein. |
+| O-02 | Test auf echten Geräten | 1.0.0 ist nur in einem Desktop-Browser getestet (Buchen, Neuladen, Offline, Sicherung). Ausstehend: Installation und Betrieb auf iPhone und Android. |
+| O-03 | Daten aus der „Clubmanager“-App | Direktes Auslesen ist nicht möglich. Denkbar: Export (CSV/Excel/PDF) oder Screenshots von Mitgliederliste und Strafenkatalog übernehmen. Welche App genau genutzt wird, ist noch unklar. |
+| O-04 | Speisekarte per Foto ohne Claude | Möglich z. B. mit Texterkennung auf dem Gerät, aber Preise und Bezeichnungen zuverlässig zuzuordnen ist aufwendig. |
+| O-05 | Mehrere Handys ohne Claude | Bräuchte einen Sync-Dienst oder Zusammenführen von Sicherungsdateien; das Datenmodell ist darauf vorbereitet. |
+| O-06 | Alte Abende löschen | Gibt es noch nicht. |
+| O-07 | Sicherungserinnerung | Die App erinnert nicht von selbst an eine Sicherung. |
+
+## 12. Versionierung und Auslieferung
+
+- Git-Repository mit Hauptzweig `main`. Jede Version bekommt ein Tag (`v1.0.0`, `v1.1.0`, …) und einen Eintrag in `CHANGELOG.md`.
+- Versionsnummern nach dem Schema Haupt.Neben.Fehlerbehebung.
+- Bei jeder Version muss die Nummer an zwei Stellen gleich erhöht werden: `APP_VERSION` in `index.html` und `VERSION` in `sw.js`. Nur dann laden installierte Handys die neue Fassung.
+- Ein Push auf `main` veröffentlicht die App automatisch über GitHub Pages (`.github/workflows/pages.yml`).
+- Das Datenformat (Abschnitt 8) darf sich nur so ändern, dass vorhandene Daten und Sicherungsdateien weiter geladen werden.
+
+## 13. Abnahmekriterien
+
+1. Ein neuer Nutzer kann ohne Anleitung Spieler anlegen, einen Abend starten und einem Spieler ein Getränk buchen.
+2. Buchen dauert höchstens drei Tipps ab der Startseite.
+3. Eine Fehlbuchung lässt sich innerhalb von 5 Sekunden mit einem Tipp zurücknehmen und danach in der Spielerübersicht korrigieren.
+4. Nach Schließen und erneutem Öffnen der App sind alle Buchungen vorhanden.
+5. Im Flugmodus startet die installierte App und bucht weiter.
+6. Die Abendübersicht stimmt mit der Summe der Spielerübersichten überein.
+7. Eine heruntergeladene Sicherung stellt auf einem anderen Gerät denselben Stand her.

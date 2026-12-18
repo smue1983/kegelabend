@@ -12,6 +12,8 @@ Sie läuft auf dem Handy ohne Internet und ohne Konto. Alle Daten bleiben auf de
 
 Spieler, Preisliste und Strafenkatalog pflegt man unter **Einstellungen**.
 
+Alle Anforderungen stehen in [`docs/ANFORDERUNGEN.md`](docs/ANFORDERUNGEN.md).
+
 ## Aufs Handy bringen
 
 Die App wird über GitHub Pages veröffentlicht (siehe `.github/workflows/pages.yml`). Danach:
