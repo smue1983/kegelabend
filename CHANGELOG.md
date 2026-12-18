@@ -1,5 +1,10 @@
 # Änderungen
 
+## 1.4.1 – 2026-12-18
+
+- **Kasse:** Ein Name unter „Stand je Mitglied“ öffnet für Kassenwart und Admin direkt „Zahlung erfassen“ für dieses Mitglied, mit dem offenen Betrag als Vorschlag (änderbar). Von dort geht es zu allen Buchungen des Mitglieds.
+- Fehler behoben: Das Antippen eines Mitglieds (auch „Mein Kassenstand“) zeigte „Unbekannt“ statt der Buchungen des Mitglieds.
+
 ## 1.4.0 – 2026-12-18
 
 Clubverwaltung aus dem Claude-Artefakt „Kegelclub“ übernommen (Funktionen nach Vorbild der Clubmanager-App).

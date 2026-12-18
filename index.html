@@ -178,7 +178,7 @@ const ROLES={admin:'Admin',kasse:'Kassenwart',schrift:'Schriftführer',mitglied:
 const UNDO_MS=5000;
 
 /* ---------- Speicher: sofort lokal, im Club zusätzlich per Firebase ---------- */
-const APP_VERSION='1.4.0';
+const APP_VERSION='1.4.1';
 const LS='kegelabend.v1';
 let mem={},storeOk=true,dev='',club='',pend={},uid='',acct=false;
 try{const o=JSON.parse(localStorage.getItem(LS)||'{}');mem=o.mem||{};dev=o.dev||'';club=o.club||'';pend=o.pend||{};uid=o.uid||'';acct=!!o.acct}catch(e){storeOk=false}
@@ -710,8 +710,8 @@ kasse(eid,ev,T){
   <div class="kpis"><div class="kpi"><small>Kassenstand</small><b>${eur(K.bal)}</b></div><div class="kpi"><small>Offen gesamt</small><b>${eur(sumOff)}</b></div><div class="kpi"><small>Einnahmen ${yr}</small><b>${eur(K.inn)}</b></div><div class="kpi"><small>Ausgaben ${yr}</small><b>${eur(K.out)}</b></div></div>
   ${can.kasse()?`<div class="row" style="margin-top:0"><button class="pri" data-a="fnew" data-k="pay">Zahlung erfassen</button><button class="sec" data-a="fnew" data-k="out">Ausgabe / Einnahme …</button></div>
   ${fees>0&&!feeDone?`<div class="row"><button class="sec" data-a="fee" data-confirm>Beitrag ${MON[+ym.slice(5)-1]} buchen (${ps.length} × ${eur(fees)})</button></div>`:''}`:'<p class="note">Buchungen macht der Kassenwart. Du siehst hier alles nur lesend.</p>'}
-  <h3>Stand je Mitglied</h3>
-  ${ps.length?`<div class="grp">${offen.sort((a,b)=>b.b-a.b).map(x=>`<div class="ln two" data-a="go" data-v="fm" data-id="${esc(x.p.id)}" style="cursor:pointer"><b>${esc(x.p.name)}</b>${balTxt(x.b)}</div>`).join('')}</div>`:'<div class="empty">Noch keine Spieler.</div>'}
+  <h3>Stand je Mitglied</h3>${can.kasse()&&ps.length?'<p class="note" style="margin-top:-4px">Namen antippen, um eine Zahlung zu erfassen.</p>':''}
+  ${ps.length?`<div class="grp">${offen.sort((a,b)=>b.b-a.b).map(x=>`<div class="ln two" ${can.kasse()?'data-a="fnew" data-k="pay"':'data-a="go" data-v="fm"'} data-id="${esc(x.p.id)}" style="cursor:pointer"><b>${esc(x.p.name)}</b>${balTxt(x.b)}</div>`).join('')}</div>`:'<div class="empty">Noch keine Spieler.</div>'}
   <h3>Kassenbuch</h3>
   ${F.length?`<div class="grp">${shown.map(finLine).join('')}</div>${F.length>25&&!showAll.fin?'<button class="sec" style="width:100%" data-a="more" data-k="fin">Alle '+F.length+' Buchungen zeigen</button>':''}`:'<div class="empty">Noch keine Buchungen. Abende landen hier, sobald der Kassenwart sie abrechnet.</div>'}`;
 },
@@ -733,7 +733,8 @@ fadd(eid,ev,T){
   ${sug?`<p class="note">Vorgeschlagen: der komplette offene Betrag.</p>`:''}
   <label class="f" for="fd">Datum</label><input id="fd" type="date" value="${esc(f.d||today())}">
   <label class="f" for="ft">Buchungstext (optional)</label><input id="ft" placeholder="z. B. bar beim Kegeln, Überweisung" value="${esc(f.txt||'')}">
-  <div class="row"><button class="pri" data-a="fsave">Buchen</button></div>`;
+  <div class="row"><button class="pri" data-a="fsave">Buchen</button></div>
+  ${needP&&f.pid&&mem['players/'+f.pid]?`<div class="row"><button class="sec" data-a="go" data-v="fm" data-id="${esc(f.pid)}">Alle Buchungen von ${esc(pname(f.pid))}</button></div>`:''}`;
 },
 
 /* ----- Termine ----- */
@@ -975,7 +976,7 @@ function addMenu(n,p,c){
 const A={
   start(){if(!can.evs())return;document.activeElement&&document.activeElement.blur();const n=($('#evname')||{}).value||'';const id='e'+today().replace(/-/g,'')+rid().slice(-4);put('evs/'+id,{date:today(),name:n.trim(),t:Date.now()});put('meta/cur',{eid:id});toast('Abend gestartet – Gut Holz!')},
   nav(b){stack.length=0;extra=false;copyTxt='';window.scrollTo(0,0);v={s:b.dataset.v};render()},
-  go(b){if(b.dataset.t)tab=b.dataset.t;if(b.dataset.c)mcat=b.dataset.c;go({s:b.dataset.v})},
+  go(b){if(b.dataset.t)tab=b.dataset.t;if(b.dataset.c)mcat=b.dataset.c;const n={s:b.dataset.v};if(b.dataset.id)n.id=b.dataset.id;go(n)},
   home,
   pl(b){go({s:'pl',id:b.dataset.id})},
   pick(b){if(can.bookFor(v.id))go({s:'pick',id:v.id,c:b.dataset.c})},
@@ -1054,7 +1055,7 @@ document.addEventListener('change',e=>{
   else if(f==='evnote'){evPatch(t.dataset.e,E=>({...E,note:t.value}))}
   else if(f==='cfg'&&can.kasse()){const C=cfg();put('cfg/club',{...C,[t.dataset.k]:t.value.trim()})}
   else if(f==='cfgn'&&can.kasse()){const C=cfg(),p=String(t.value).trim()===''?0:num(t.value);if(isNaN(p)){toast('Ungültiger Betrag.');return}put('cfg/club',{...C,[t.dataset.k]:p})}
-  else if(f==='fp'){readF();render()}
+  else if(f==='fp'){const o=fForm&&fForm.pid;readF();if(fForm&&fForm.k==='pay'&&fForm.a!=null&&o&&fForm.a===Math.max(0,balance(o)))fForm.a=null;render()}
   else if((f==='mrole'||f==='mpid')&&can.admin()){const m=mem['members/'+id];if(!m)return;const k=f==='mrole'?'role':'pid';
     if(k==='role'&&m.role==='admin'&&t.value!=='admin'&&members().filter(x=>x.role==='admin').length<2){t.value='admin';toast('Es muss mindestens einen Admin geben.');return}
     if(m[k]!==t.value){const {id:_,...r}=m;put('members/'+id,{...r,[k]:t.value})}}
