@@ -183,7 +183,8 @@ Der Admin hat alle Rechte. Der Kassenwart hat zusätzlich zu den Mitgliederrecht
 |---|---|---|---|
 | N-01 | Buchen in höchstens drei Tipps: Spieler → Kategorie → Artikel. | A | ✅ |
 | N-02 | Große Bedienflächen: Spielerknöpfe mindestens 96 px hoch, Kategorien mindestens 104 px, alle Bedienelemente mindestens 44 px. | E | ✅ |
-| N-03 | Kategorien sind farblich unterscheidbar: Getränk Bernstein, Essen Braun, Strafe Rot. | E | ✅ |
+| N-03 | Kategorien sind farblich unterscheidbar und haben ein Symbol: Getränk Orange 🍺, Essen Türkis 🍽️, Strafe Rot ⚠️. | E | ✅ |
+| N-04 | Helles, freundliches Design in Blau (Vorbild: Claude-Artefakt „Kegelclub“), Dunkelmodus nach Systemeinstellung. Eine Navigationsleiste unten führt zu Buchen, Abend und Einstellungen. | A | ✅ (1.3.0) |
 | N-04 | Jede Buchung wird sofort bestätigt (Meldung, kurze Vibration, sofern das Gerät sie unterstützt). | E | ✅ |
 | N-05 | Oben ist immer zu sehen, welcher Spieler bzw. Bildschirm gerade aktiv ist; ein Zurück-Knopf führt einen Schritt zurück. | E | ✅ |
 | N-06 | Eingaben lassen sich mit der Eingabetaste abschließen (Spieler, Artikel, freier Eintrag, Abendname). | E | ✅ |
@@ -222,21 +223,23 @@ Der Admin hat alle Rechte. Der Kassenwart hat zusätzlich zu den Mitgliederrecht
 ## 7. Bildschirme und Ablauf
 
 ```
-Startseite ──► Spieler ──► Getränk / Essen / Strafe ──► Artikel antippen (bucht) ──► „Fertig“ ──► Startseite
-   │              └──► Übersicht (Spieler)
-   ├──► Abendübersicht ──► Zeile antippen ──► Übersicht (Spieler)
-   └──► Einstellungen: Spieler │ Preisliste │ Abend (frühere Abende, Sicherung, Version)
+Navigationsleiste unten (immer sichtbar):  Buchen │ Abend │ Einstellungen
+
+Buchen ──► Spieler ──► Getränk / Essen / Strafe ──► Artikel antippen (bucht) ──► „Fertig“ ──► Buchen
+                └──► Übersicht (Spieler)
+Abend  ──► Abendübersicht ──► Zeile antippen ──► Übersicht (Spieler)
+Einstellungen: Spieler │ Preisliste │ Abend (frühere Abende, Sicherung, Version) │ Gemeinsam / Club
 ```
 
 | Bildschirm | Inhalt |
 |---|---|
-| Startseite ohne Abend | Kegel-Grafik, „Gut Holz!“, Feld für den Abendnamen, „Abend vom TT.MM.JJJJ starten“, Einstellungen, frühere Abende |
-| Startseite mit Abend | „Wer bestellt?“, Spielerknöpfe mit Betrag, Abendübersicht mit Gesamtbetrag, Einstellungen |
-| Spieler | Bisheriger Betrag, vier Kategorieflächen mit Anzahl der Buchungen, letzte Buchung mit Rückgängig |
-| Artikelliste | Artikelknöpfe mit Preis und Zähler, freier Eintrag, „Fertig“ |
+| Startseite ohne Abend | Kegel-Grafik, „Gut Holz!“, Feld für den Abendnamen, „Abend vom TT.MM.JJJJ starten“, frühere Abende |
+| Startseite mit Abend | „Wer bestellt?“, Spielerknöpfe mit Initialen und Betrag; der Gesamtbetrag steht unten in der Leiste bei „Abend“ |
+| Spieler | Leiste „Buchen für …“ mit bisherigem Betrag, vier Kategorieflächen mit Anzahl der Buchungen, letzte Buchung mit Rückgängig |
+| Artikelliste | Leiste „… buchen für“, Artikelknöpfe mit Preis und Zähler, freier Eintrag, „Fertig“ |
 | Spielerübersicht | Gruppierte Positionen mit „−“, Gesamtbetrag, „bezahlt“ |
 | Abendübersicht | Tabelle, Strafenkasse, Text kopieren |
-| Einstellungen | Reiter Spieler, Preisliste, Abend |
+| Einstellungen | Reiter Spieler, Preisliste, Abend, Gemeinsam/Club |
 
 ## 8. Datenmodell
 

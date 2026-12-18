@@ -1,5 +1,17 @@
 # Änderungen
 
+## 1.3.0 – 2026-12-18
+
+Freundlicheres Design, übersichtlichere Bedienung.
+
+- Helles, freundliches Blau statt Braun (wie im Claude-Artefakt „Kegelclub“), mit Dunkelmodus. Neues blaues App-Symbol.
+- Navigationsleiste unten mit „Buchen“, „Abend“ (mit aktuellem Gesamtbetrag) und „Einstellungen“ – von überall mit einem Tipp erreichbar.
+- Spielerknöpfe mit Initialen; der eigene Spieler ist hervorgehoben.
+- Beim Buchen zeigt eine feste Leiste oben, für wen gerade gebucht wird und wie viel er schon hat.
+- Kategorie-Kacheln mit Symbolen (🍺 Getränk, 🍽️ Essen, ⚠️ Strafe, 📋 Übersicht).
+- Einstellungs-Reiter passen auf schmale Handys (2 × 2).
+- Behoben: „Sicher? Nochmal tippen“ ging verloren, wenn genau dazwischen eine Live-Änderung eintraf.
+
 ## 1.2.0 – 2026-12-18
 
 Eigene Konten und Rollen.
