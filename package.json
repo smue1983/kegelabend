@@ -1,0 +1,12 @@
+{
+  "name": "kegelabend",
+  "private": true,
+  "description": "Werkzeuge zum Bauen der Kegelabend-App. Die App selbst braucht keinen Build-Schritt.",
+  "scripts": {
+    "build:firebase": "esbuild tools/firebase-entry.js --bundle --format=esm --minify --legal-comments=eof --outfile=vendor/firebase.js"
+  },
+  "devDependencies": {
+    "esbuild": "0.28.2",
+    "firebase": "13.5.1"
+  }
+}

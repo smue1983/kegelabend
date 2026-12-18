@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Stand | 18.12.2026 |
-| Bezieht sich auf | Version 1.0.0 (Git-Tag `v1.0.0`) |
+| Bezieht sich auf | Version 1.1.0 |
 | Entstehung | Nachträglich erstellt (Reverse Engineering) aus dem Entwicklungs-Chat und dem Quellcode |
 
 ## 1. Zweck
@@ -28,6 +28,7 @@ Spätere Vorgaben:
 
 - Die App bekommt ein eigenes Projekt und wird versioniert.
 - Sie soll **auf dem Handy ohne Claude** laufen.
+- Mehrere Handys sollen dieselben Daten sehen; umgesetzt mit einem kostenlosen Online-Dienst (Firebase), Version 1.1.0.
 
 Gefragt wurde außerdem, ob sich Daten aus einer „Clubmanager“-App auslesen lassen. Das ist offen (siehe Abschnitt 11).
 
@@ -50,7 +51,7 @@ Gefragt wurde außerdem, ob sich Daten aus einer „Clubmanager“-App auslesen 
 
 ## 5. Funktionale Anforderungen
 
-Status: ✅ umgesetzt in 1.0.0 · ⚠️ teilweise · ❌ entfallen · ⏳ offen
+Status: ✅ umgesetzt (Version in Klammern, sonst 1.0.0) · ⚠️ teilweise · ❌ entfallen · ⏳ offen
 
 ### 5.1 Spieler
 
@@ -121,8 +122,19 @@ Die vorgeschlagenen Strafen sind Annahmen und sollen an den Katalog des Clubs an
 | ID | Anforderung | Q | Status |
 |---|---|---|---|
 | F-60 | Sicherung aller Daten als JSON-Datei herunterladen. | P | ✅ |
-| F-61 | Sicherung einspielen; ersetzt alle Daten. Ungültige Dateien werden abgelehnt. | P | ✅ |
+| F-61 | Sicherung einspielen; ersetzt alle Daten. Ungültige Dateien werden abgelehnt. Im Club-Modus ausgeblendet. | P | ✅ |
 | F-62 | Alle Daten als Text in die Zwischenablage kopieren. | E | ✅ |
+
+### 5.8 Gemeinsam buchen (Club)
+
+| ID | Anforderung | Q | Status |
+|---|---|---|---|
+| F-70 | Mehrere Handys sehen und bearbeiten live dieselben Spieler, Preise, Abende und Buchungen. | A | ✅ (1.1.0) |
+| F-71 | Eine Person legt einen Club an; dabei werden die vorhandenen Daten ihres Handys übernommen. Die App erzeugt einen zufälligen 12-stelligen Club-Code. | E | ✅ (1.1.0) |
+| F-72 | Andere treten mit dem Code bei. Groß-/Kleinschreibung und Bindestriche sind egal; ungültige Codes werden sofort abgelehnt. Vorhandene Daten des Handys werden dabei durch die Club-Daten ersetzt (Bestätigung durch zweimaliges Tippen, Sicherung vorher möglich). | E | ✅ (1.1.0) |
+| F-73 | Einladung (App-Adresse, Weg zum Beitreten, Code) bzw. nur den Code kopieren. | E | ✅ (1.1.0) |
+| F-74 | Vom Club trennen; das Handy behält die Daten und bucht wieder nur für sich. | E | ✅ (1.1.0) |
+| F-75 | Ohne eingetragene Firebase-Zugangsdaten bleibt der Club-Bereich mit Hinweis auf die Einrichtung gesperrt; die App verhält sich wie 1.0.0. | E | ✅ (1.1.0) |
 
 ## 6. Nicht-funktionale Anforderungen
 
@@ -145,7 +157,9 @@ Die vorgeschlagenen Strafen sind Annahmen und sollen an den Katalog des Clubs an
 |---|---|---|---|
 | N-10 | Jede Änderung wird sofort gespeichert; Schließen der App oder ein leerer Akku kosten keine Buchung. | A | ✅ |
 | N-11 | Schutz gegen Doppeltipp: Derselbe Artikel für denselben Spieler wird innerhalb von 0,3 s nur einmal gebucht. | E | ✅ |
-| N-12 | Die App funktioniert vollständig ohne Internet. | P | ✅ |
+| N-12 | Die App funktioniert vollständig ohne Internet. Im Club-Modus wird offline weiter gebucht; Buchungen werden auf dem Handy vorgehalten (auch über einen Neustart der App) und automatisch abgeglichen, sobald wieder Netz besteht. | P | ✅ |
+| N-15 | Gleichzeitiges Buchen auf mehreren Handys verliert keine Buchung: Jedes Handy schreibt seine Buchungen in eigene Dokumente. | E | ✅ (1.1.0) |
+| N-16 | Der Abgleichsstatus ist jederzeit sichtbar (abgeglichen, gleicht ab, offline mit Anzahl wartender Änderungen, Fehler). | E | ✅ (1.1.0) |
 | N-13 | Speicherstatus oben rechts: grün „gespeichert“, rot bei Speicherfehler. | E | ✅ |
 | N-14 | Beträge werden auf Cent gerundet, damit keine Rundungsfehler entstehen. | E | ✅ |
 
@@ -153,7 +167,7 @@ Die vorgeschlagenen Strafen sind Annahmen und sollen an den Katalog des Clubs an
 
 | ID | Anforderung | Q | Status |
 |---|---|---|---|
-| N-20 | Läuft auf dem Handy **ohne Claude**, ohne Konto und ohne Server-Backend. | A | ✅ |
+| N-20 | Läuft auf dem Handy **ohne Claude** und ohne Konto. Ein Server wird nur für den Club-Modus gebraucht (Firebase, kostenloser Tarif, einmalig eingerichtet von einer Person). | A | ✅ |
 | N-21 | Installierbar auf dem Startbildschirm (iPhone und Android) mit eigenem Icon und Vollbild. | A | ✅ |
 | N-22 | Eine neue Version kommt beim nächsten Öffnen mit Netz automatisch auf installierte Handys. | P | ✅ |
 | N-23 | Kostenloser Betrieb über GitHub Pages. | P | ⏳ (Repository fehlt noch) |
@@ -162,7 +176,8 @@ Die vorgeschlagenen Strafen sind Annahmen und sollen an den Katalog des Clubs an
 
 | ID | Anforderung | Q | Status |
 |---|---|---|---|
-| N-30 | Alle Daten (Namen, Buchungen) bleiben auf dem Gerät. Die App sendet nichts an Dritte. | P | ✅ |
+| N-30 | Ohne Club bleiben alle Daten auf dem Gerät. Im Club-Modus liegen Spielernamen, Abende und Beträge bei Google Firebase (empfohlener Standort Frankfurt); sonst sendet die App nichts an Dritte. | P | ✅ |
+| N-32 | Zugriff auf Club-Daten nur für angemeldete App-Nutzer (anonyme Anmeldung) mit gültigem Club-Code; die Liste aller Clubs ist nicht abrufbar (`firestore.rules`). | E | ✅ (1.1.0) |
 | N-31 | Der Programmcode enthält keine personenbezogenen Daten; das Repository darf daher öffentlich sein. | P | ✅ |
 
 ## 7. Bildschirme und Ablauf
@@ -187,6 +202,8 @@ Startseite ──► Spieler ──► Getränk / Essen / Strafe ──► Artik
 ## 8. Datenmodell
 
 Gespeichert wird im Browser-Speicher (`localStorage`, Schlüssel `kegelabend.v1`) als Sammlung von Dokumenten unter Pfaden. Das Format stammt aus der Claude-Version und ist zu ihr kompatibel.
+
+Im Club-Modus liegen dieselben Dokumente zusätzlich in Firestore unter `clubs/{Club-Code}/…` (z. B. `clubs/ABCDEFGHJKLM/players/{id}`). Im lokalen Speicher stehen außerdem `club` (Code) und `pend` (Änderungen, die der Server noch nicht bestätigt hat).
 
 | Pfad | Felder | Bedeutung |
 |---|---|---|
@@ -214,7 +231,7 @@ Die Aufteilung der Buchungen nach Gerät stammt aus der Claude-Version mit Abgle
 | Thema | Claude-Version | Version 1.0.0 | Grund |
 |---|---|---|---|
 | Speisekarte per Foto (F-14) | Claude las Fotos aus und schlug Einträge zur Prüfung vor | entfallen, nur manuelle Eingabe | Texterkennung brauchte Claude; Vorgabe N-20 hat Vorrang |
-| Mehrere Handys | Abgleich über die Claude-Datenbank, mehrere Personen buchen gleichzeitig | ein Handy pro Abend | ohne Server kein Abgleich |
+| Mehrere Handys | Abgleich über die Claude-Datenbank, mehrere Personen buchen gleichzeitig | 1.0.0: ein Handy pro Abend; ab 1.1.0 wieder Abgleich, über Firebase | in 1.0.0 gab es keinen Server |
 | Datensicherung | Daten lagen zusätzlich in der Claude-Datenbank | Sicherungsdatei (F-60, F-61) | Ausgleich für den fehlenden Server |
 | Schriftart | Google Font „Archivo“ | Systemschrift | Offline-Betrieb ohne externe Quellen |
 
@@ -226,7 +243,7 @@ Die Aufteilung der Buchungen nach Gerät stammt aus der Claude-Version mit Abgle
 | O-02 | Test auf echten Geräten | 1.0.0 ist nur in einem Desktop-Browser getestet (Buchen, Neuladen, Offline, Sicherung). Ausstehend: Installation und Betrieb auf iPhone und Android. |
 | O-03 | Daten aus der „Clubmanager“-App | Direktes Auslesen ist nicht möglich. Denkbar: Export (CSV/Excel/PDF) oder Screenshots von Mitgliederliste und Strafenkatalog übernehmen. Welche App genau genutzt wird, ist noch unklar. |
 | O-04 | Speisekarte per Foto ohne Claude | Möglich z. B. mit Texterkennung auf dem Gerät, aber Preise und Bezeichnungen zuverlässig zuzuordnen ist aufwendig. |
-| O-05 | Mehrere Handys ohne Claude | Bräuchte einen Sync-Dienst oder Zusammenführen von Sicherungsdateien; das Datenmodell ist darauf vorbereitet. |
+| O-05 | Firebase-Projekt einrichten | Code für den Abgleich ist fertig und mit dem Firebase-Emulator getestet (zwei Handys, live, offline, gleichzeitig). Es fehlt das echte Firebase-Projekt; Anleitung in `docs/FIREBASE-EINRICHTUNG.md`. |
 | O-06 | Alte Abende löschen | Gibt es noch nicht. |
 | O-07 | Sicherungserinnerung | Die App erinnert nicht von selbst an eine Sicherung. |
 

@@ -90,6 +90,7 @@ textarea{width:100%;min-height:160px;font:14px/1.4 monospace;border-radius:12px;
 <main id="app"><p class="note">Lädt …</p></main>
 <div id="toast" role="status" aria-live="polite"><span></span><button hidden>Rückgängig</button></div>
 <input type="file" id="restore" accept="application/json,.json" hidden>
+<script src="firebase-config.js"></script>
 <script>
 {
 const $=s=>document.querySelector(s);
@@ -105,25 +106,80 @@ const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth
 const fdate=s=>{const m=String(s||'').split('-');return m.length===3?m[2]+'.'+m[1]+'.'+m[0]:String(s||'')};
 const PRESET=[['Pudel (in die Rinne)',0.2],['Kugel fallen gelassen',0.5],['Übertreten',0.2],['Zu spät gekommen',1],['Handy am Tisch',0.5],['Ohne Vereinskleidung',1]];
 
-/* ---------- Speicher: alles lokal auf dem Gerät ---------- */
-const APP_VERSION='1.0.0';
+/* ---------- Speicher: sofort lokal, im Club zusätzlich per Firebase ---------- */
+const APP_VERSION='1.1.0';
 const LS='kegelabend.v1';
-let mem={},storeOk=true;
-try{const o=JSON.parse(localStorage.getItem(LS)||'{}');mem=o.mem||{}}catch(e){storeOk=false}
-const persist=()=>{try{localStorage.setItem(LS,JSON.stringify({mem,dev}));storeOk=true}catch(e){storeOk=false}setSync()};
-let dev='';try{dev=(JSON.parse(localStorage.getItem(LS)||'{}').dev)||''}catch(e){}
+let mem={},storeOk=true,dev='',club='',pend={};
+try{const o=JSON.parse(localStorage.getItem(LS)||'{}');mem=o.mem||{};dev=o.dev||'';club=o.club||'';pend=o.pend||{}}catch(e){storeOk=false}
 if(!dev)dev=Math.random().toString(36).slice(2,8);
+const persist=()=>{try{localStorage.setItem(LS,JSON.stringify({mem,dev,club,pend}));storeOk=true}catch(e){storeOk=false}setSync()};
 const par=p=>p.slice(0,p.lastIndexOf('/'));
 const kids=c=>Object.keys(mem).filter(p=>par(p)===c);
 const list=c=>kids(c).map(p=>({...mem[p],id:p.slice(c.length+1)}));
+let seq=Date.now();
 function put(p,data){
   if(data==null)delete mem[p];else mem[p]=data;
-  persist();render();
+  if(club)pend[p]={d:data==null,n:++seq};
+  persist();render();if(club)flush(p);
 }
+
+/* Firebase-Abgleich: jeder Schreibvorgang bleibt in pend, bis der Server ihn bestätigt hat */
+const FB=window.KEGEL_FIREBASE||null;
+let fb=null,fs=null,syncState=club?'loading':'off',syncErr='',inflight=0;const loadedC={},subs={};
+const fsPath=p=>'clubs/'+club+'/'+p;
+function flush(p){
+  const w=pend[p];if(!fs||!w)return;
+  const ref=fb.doc(fs,fsPath(p));inflight++;setSync();
+  (w.d?fb.deleteDoc(ref):fb.setDoc(ref,mem[p]||{}))
+    .then(()=>{syncErr='';if(pend[p]&&pend[p].n===w.n){delete pend[p];persist()}})
+    .catch(e=>{syncErr=(e&&e.code)||'Fehler'})
+    .finally(()=>{inflight--;setSync()});
+}
+function watch(c){
+  if(!fs||subs[c])return;
+  subs[c]=fb.onSnapshot(fb.collection(fs,fsPath(c)),s=>{
+    if(!s.metadata.fromCache){for(const p of kids(c))if(!pend[p])delete mem[p];loadedC[c]=1}
+    for(const ch of s.docChanges())if(ch.type==='removed'){const p=c+'/'+ch.doc.id;if(!pend[p])delete mem[p]}
+    for(const d of s.docs){const p=c+'/'+d.id;if(!pend[p])mem[p]=d.data()}
+    persist();render();
+  },e=>{syncErr=(e&&e.code)||'Fehler';delete subs[c];setSync()});
+}
+function watchEv(eid){if(eid){watch('evs/'+eid+'/p');watch('evs/'+eid+'/pay')}}
+async function startSync(){
+  if(!club||!FB||fs)return;
+  syncState='loading';setSync();
+  try{
+    fb=await import('./vendor/firebase.js');
+    const app=fb.initializeApp(FB);
+    const auth=fb.getAuth(app);
+    let cache;try{cache=fb.persistentLocalCache({tabManager:fb.persistentMultipleTabManager()})}catch(e){cache=fb.memoryLocalCache()}
+    const db=fb.initializeFirestore(app,{localCache:cache,ignoreUndefinedProperties:true});
+    if(FB.emulator){fb.connectAuthEmulator(auth,'http://'+FB.emulator.auth,{disableWarnings:true});fb.connectFirestoreEmulator(db,FB.emulator.host,FB.emulator.port)}
+    const signIn=()=>{if(!auth.currentUser)fb.signInAnonymously(auth).catch(e=>{syncErr=(e&&e.code)||'offline';setSync()})};
+    await new Promise(res=>{const un=fb.onAuthStateChanged(auth,u=>{if(u){un();res()}else signIn()})});
+    fs=db;syncState='on';syncErr='';
+    ['players','menu','evs','meta'].forEach(watch);
+    Object.keys(pend).forEach(flush);
+    render();setSync();
+  }catch(e){syncState='err';syncErr=(e&&e.code)||String(e&&e.message||e);setSync()}
+}
+addEventListener('online',()=>{if(club&&!fs)startSync();setSync()});
+addEventListener('offline',setSync);
 function setSync(){
-  $('#sync span').textContent=storeOk?'gespeichert':'Speicher voll/gesperrt!';
-  $('#sync i').style.background=storeOk?'#5cc27f':'#e0475b';
+  const n=Object.keys(pend).length;let t,c;
+  if(!storeOk){t='Speicher voll/gesperrt!';c='#e0475b'}
+  else if(!club){t='gespeichert';c='#5cc27f'}
+  else if(syncErr&&!/unavailable|offline|network/.test(syncErr)){t='Abgleich-Fehler';c='#e0475b'}
+  else if(!navigator.onLine){t=n?'offline · '+n+' wartet':'offline';c='#d9a400'}
+  else if(syncState!=='on'){t='verbinde …';c='#9a8'}
+  else if(n||inflight){t='gleicht ab …';c='#d9a400'}
+  else{t='abgeglichen';c='#5cc27f'}
+  const sp=$('#sync span');if(!sp)return;sp.textContent=t;$('#sync i').style.background=c;
 }
+const ALPH='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+const newCode=()=>{const a=new Uint32Array(12);crypto.getRandomValues(a);return [...a].map(x=>ALPH[x%ALPH.length]).join('')};
+const normCode=s=>String(s||'').toUpperCase().replace(/[^A-Z0-9]/g,'');
+const showCode=c=>c.replace(/(.{4})(?=.)/g,'$1-');
 
 /* ---------- Daten-Helfer ---------- */
 const players=()=>list('players').filter(p=>!p.off).sort((a,b)=>(a.o||0)-(b.o||0)||String(a.name).localeCompare(b.name));
@@ -178,7 +234,7 @@ function render(){
   const a=document.activeElement;
   if(a&&a.closest&&a.closest('#app')&&a.matches('input,select,textarea')&&a.type!=='checkbox'&&(a.dataset.f||a.value)){dirty=true;return}
   dirty=false;
-  const eid=curId();
+  const eid=curId();if(fs){watchEv(eid);if(vE)watchEv(vE)}
   const ev=eid&&mem['evs/'+eid];
   $('#back').hidden=v.s==='home';
   const sub=ev?(ev.name?ev.name+' · ':'')+fdate(ev.date):'kein Abend aktiv';
@@ -270,11 +326,11 @@ sum(eid,ev,T){
 hist(eid,ev,T){
   T('Frühere Abende');
   const l=evs();
-  return l.length?`<div class="lst">${l.map(e=>{const s=sum(entries(e.id));return `<button class="sec" style="justify-content:space-between" data-a="old" data-e="${esc(e.id)}"><span>${fdate(e.date)} ${esc(e.name||'')}${e.id===eid?' (aktuell)':''}</span><span>${eur(s)}</span></button>`}).join('')}</div>`:'<div class="empty">Noch keine Abende.</div>';
+  return l.length?`<div class="lst">${l.map(e=>{const s=sum(entries(e.id));return `<button class="sec" style="justify-content:space-between" data-a="old" data-e="${esc(e.id)}"><span>${fdate(e.date)} ${esc(e.name||'')}${e.id===eid?' (aktuell)':''}</span><span>${fs&&e.id!==eid&&!loadedC['evs/'+e.id+'/p']?'öffnen':eur(s)}</span></button>`}).join('')}</div>`:'<div class="empty">Noch keine Abende.</div>';
 },
 set(eid,ev,T){
   T('Einstellungen');
-  const tb=[['players','Spieler'],['menu','Preisliste'],['ev','Abend']];
+  const tb=[['players','Spieler'],['menu','Preisliste'],['ev','Abend'],['club','Gemeinsam']];
   let h=`<div class="seg">${tb.map(([k,l])=>`<button data-a="tab" data-t="${k}" aria-pressed="${tab===k}">${l}</button>`).join('')}</div>`;
   if(tab==='players'){
     const ps=players();
@@ -295,14 +351,33 @@ set(eid,ev,T){
       <p class="note">Der aktuelle Abend bleibt unter „Frühere Abende“ erhalten.</p>`;
     else h+=`<p class="note">Kein Abend aktiv – starte ihn auf der Startseite.</p>`;
     h+=`<div class="row"><button class="sec" data-a="go" data-v="hist">Frühere Abende ansehen</button></div>
-    <h3>Datensicherung</h3><p class="note">Alle Daten liegen nur auf diesem Handy. Lade ab und zu eine Sicherung herunter – damit kannst du auch auf ein anderes Gerät umziehen.</p>
-    <div class="row" style="margin-top:0"><button class="sec" data-a="dl">Sicherung herunterladen</button><button class="dng" data-a="rest" data-confirm style="min-height:56px">Sicherung einspielen (ersetzt alles)</button></div>
+    <h3>Datensicherung</h3><p class="note">${club?'Die Daten liegen im Club-Speicher und auf diesem Handy. Eine Sicherung ist trotzdem sinnvoll.':'Alle Daten liegen nur auf diesem Handy. Lade ab und zu eine Sicherung herunter – damit kannst du auch auf ein anderes Gerät umziehen.'}</p>
+    <div class="row" style="margin-top:0"><button class="sec" data-a="dl">Sicherung herunterladen</button>${club?'':'<button class="dng" data-a="rest" data-confirm style="min-height:56px">Sicherung einspielen (ersetzt alles)</button>'}</div>
     <div class="row"><button class="sec" data-a="backup">Alle Daten als Text kopieren</button></div><div id="cpbox"></div>
     <p class="note" style="margin-top:24px">Kegelabend Version ${APP_VERSION}</p>`;
   }
+  if(tab==='club')h+=clubView();
   return h;
 }
 };
+
+function clubView(){
+  if(!FB)return `<div class="empty"><p><b>Gemeinsames Buchen ist noch nicht eingerichtet.</b></p><p class="note">Dafür braucht die App einen Firebase-Zugang. Die Anleitung steht im Projekt unter docs/FIREBASE-EINRICHTUNG.md.</p></div>`;
+  if(club)return `<h3>Euer Club-Code</h3><div class="hero"><div class="big" style="font-size:30px;letter-spacing:.04em">${esc(showCode(club))}</div>
+    <p class="note">Wer diesen Code in der App eingibt, sieht und bucht dieselben Spieler, Preise und Abende. Gebt ihn nur an Clubmitglieder weiter.</p></div>
+    <div class="row"><button class="pri" data-a="invite">Einladung kopieren (für WhatsApp)</button><button class="sec" data-a="ccode">Nur Code kopieren</button></div><div id="cpbox"></div>
+    <p class="note">Ohne Netz bucht die App normal weiter und gleicht ab, sobald wieder Verbindung besteht. Der Punkt oben rechts zeigt den Stand.</p>
+    ${syncErr&&!/unavailable|offline|network/.test(syncErr)?`<p class="note" style="color:var(--red)">Letzter Fehler: ${esc(syncErr)}</p>`:''}
+    <h3>Verbindung trennen</h3><p class="note">Dieses Handy bucht dann wieder nur für sich. Die bisherigen Daten bleiben darauf erhalten.</p>
+    <div class="row" style="margin-top:0"><button class="dng" data-a="leave" data-confirm style="min-height:56px">Vom Club trennen</button></div>`;
+  const has=Object.keys(mem).length>0;
+  return `<p>Mit einem gemeinsamen Club buchen mehrere Handys gleichzeitig und sehen live dieselben Daten.</p>
+  <h3>Club beitreten</h3><p class="note">Code von einem Clubmitglied eingeben.${has?' <b>Die Daten auf diesem Handy werden dabei durch die des Clubs ersetzt.</b>':''}</p>
+  <div class="form" style="grid-template-columns:minmax(0,1fr) auto"><input id="jc" placeholder="XXXX-XXXX-XXXX" autocapitalize="characters" autocomplete="off" spellcheck="false" enterkeyhint="go"><button class="pri" data-a="join" ${has?'data-confirm':''}>Beitreten</button></div>
+  ${has?'<div class="row"><button class="sec" data-a="dl">Vorher Sicherung herunterladen</button></div>':''}
+  <h3>Neuen Club anlegen</h3><p class="note">Nur einmal nötig, von einer Person. ${has?'Die Spieler, Preise und Abende dieses Handys werden in den Club übernommen.':''} Danach den Code an die anderen schicken.</p>
+  <div class="row" style="margin-top:0"><button class="sec" data-a="mkclub" data-confirm>Neuen Club anlegen</button></div>`;
+}
 
 /* ---------- Aktionen ---------- */
 const nextO=c=>Math.max(0,...list(c).map(x=>x.o||0))+1;
@@ -336,7 +411,12 @@ const A={
   preset(){PRESET.forEach(([n,p])=>addMenu(n,p,'s'));toast('Strafen eingefügt – Beträge bei Bedarf anpassen.')},
   newev(){put('meta/cur',{eid:''});vE='';home();toast('Abend abgeschlossen.')},
   dl(){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify({app:'kegelabend',v:APP_VERSION,mem},null,1)],{type:'application/json'}));a.download='kegelabend-sicherung-'+today()+'.json';document.body.append(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000)},
-  rest(){$('#restore').click()}
+  rest(){$('#restore').click()},
+  mkclub(){club=newCode();pend={};for(const p of Object.keys(mem))pend[p]={d:false,n:++seq};persist();startSync();render();toast('Club angelegt. Code: '+showCode(club))},
+  join(){const c=normCode($('#jc').value);if(!/^[A-HJ-NP-Z2-9]{12}$/.test(c)){toast('Ungültiger Code. Er hat 12 Zeichen, z. B. ABCD-EFGH-JKLM (ohne 0, 1, I, O).');$('#jc').focus();return}club=c;mem={};pend={};vE='';persist();startSync();home();toast('Club beigetreten – Daten werden geladen.')},
+  leave(){club='';pend={};persist();location.reload()},
+  async ccode(){await copyOut(showCode(club))},
+  async invite(){await copyOut('Kegelabend-App: '+location.origin+location.pathname+'\nInstallieren, dann Einstellungen → Gemeinsam → Club beitreten.\nClub-Code: '+showCode(club))}
 };
 async function copyOut(txt){
   try{await navigator.clipboard.writeText(txt);toast('In die Zwischenablage kopiert.')}
@@ -352,7 +432,7 @@ document.addEventListener('click',e=>{
 });
 document.addEventListener('keydown',e=>{
   if(e.key!=='Enter')return;const id=e.target.id;
-  if(id==='np')A.addp();else if(id==='mn')$('#mp').focus();else if(id==='mp')A.addm();else if(id==='xp'||id==='xn')A.addx();else if(id==='evname')A.start();
+  if(id==='np')A.addp();else if(id==='mn')$('#mp').focus();else if(id==='mp')A.addm();else if(id==='xp'||id==='xn')A.addx();else if(id==='evname')A.start();else if(id==='jc'&&!document.querySelector('[data-a=join][data-confirm]'))A.join();
 });
 document.addEventListener('change',e=>{
   const t=e.target,f=t.dataset.f;if(!f)return;const id=t.dataset.id;
@@ -373,7 +453,7 @@ $('#restore').addEventListener('change',async e=>{
 });
 
 /* ---------- Start ---------- */
-render();setSync();
+render();setSync();startSync();
 if('serviceWorker' in navigator&&location.protocol!=='file:')navigator.serviceWorker.register('sw.js').catch(()=>{});
 }
 </script>
