@@ -1,5 +1,9 @@
 # Änderungen
 
+## 1.6.5 – 2026-12-19
+
+- **Anleitung überarbeitet** (Mehr › Anleitung): neue Abschnitte „📷 Preise per Foto einlesen“, „🏆 Anwesenheit und Punkte“, „📖 Frühere Abende“ (inkl. Löschen) und „🔑 Konto und Mitglieder“; Abrechnen mit Anwesenheit, Fehlstrafen und Wirtsrechnung, Kasse mit Zahlung per Tipp auf den Namen, Kompaktansicht am Abend, grüner Punkt oben rechts, aktualisierte Rollen und häufige Fragen (Update, „Buchungen werden noch geladen“, Sicherung).
+
 ## 1.6.4 – 2026-12-19
 
 - Fehler behoben: Nach einem Neustart der App blieb „Abend abrechnen“ (und „Abend löschen“) bei „Buchungen werden noch geladen – bitte gleich nochmal“ hängen. Lagen die Buchungen schon auf dem Handy und hatte sich nichts geändert, kam die Bestätigung vom Server nie bei der App an. Die App wertet die Bestätigung jetzt auch ohne Änderungen aus.
