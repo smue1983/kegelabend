@@ -188,14 +188,14 @@ const rid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
 const CAT={g:{l:'Getränk',pl:'Getränke'},e:{l:'Essen',pl:'Essen'},s:{l:'Strafe',pl:'Strafen'}};
 const CC={g:'var(--amb)',e:'var(--brn)',s:'var(--red)'};
 const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
-const fdate=s=>{const m=String(s||'').split('-');return m.length===3?m[2]+'.'+m[1]+'.'+m[0]:String(s||'')};
+const fdate=s=>{const t=String(s||'').replace(/[<>&"'`]/g,''),m=t.split('-');return m.length===3?m[2]+'.'+m[1]+'.'+m[0]:t};
 const fday=ms=>{const d=new Date(ms);return String(d.getDate()).padStart(2,'0')+'.'+String(d.getMonth()+1).padStart(2,'0')+'.'};
 const PRESET=[['Pudel (in die Rinne)',0.2],['Kugel fallen gelassen',0.5],['Übertreten',0.2],['Zu spät gekommen',1],['Handy am Tisch',0.5],['Ohne Vereinskleidung',1]];
 const ROLES={admin:'Admin',kasse:'Kassenwart',schrift:'Schriftführer',mitglied:'Mitglied'};
 const UNDO_MS=5000;
 
 /* ---------- Speicher: sofort lokal, im Club zusätzlich per Firebase ---------- */
-const APP_VERSION='1.6.5';
+const APP_VERSION='1.6.6';
 const LS='kegelabend.v1';
 let mem={},storeOk=true,dev='',club='',pend={},uid='',acct=false;
 try{const o=JSON.parse(localStorage.getItem(LS)||'{}');mem=o.mem||{};dev=o.dev||'';club=o.club||'';pend=o.pend||{};uid=o.uid||'';acct=!!o.acct}catch(e){storeOk=false}
@@ -257,7 +257,7 @@ function watch(c){
   if(!fs||subs[c])return;
   const un=fb.onSnapshot(fb.collection(fdb,fsPath(c)),{includeMetadataChanges:true},s=>{
     if(loadedC[c]&&!s.docChanges().length)return;   // nur Metadaten geändert, schon geladen
-    if(!s.metadata.fromCache){for(const p of kids(c))if(!pend[p])delete mem[p];loadedC[c]=1}
+    if(!s.metadata.fromCache){for(const p of kids(c))if(!pend[p])delete mem[p];loadedC[c]=1;if(c==='mail'&&!migT)migT=setTimeout(migrateMail,300)}
     for(const ch of s.docChanges())if(ch.type==='removed'){const p=c+'/'+ch.doc.id;if(!pend[p])delete mem[p]}
     for(const d of s.docs){const p=c+'/'+d.id;if(!pend[p]){const x={...d.data()};delete x.ts;mem[p]=x}}
     if(c==='members'&&uid&&!s.metadata.fromCache&&!mem['members/'+uid])checkAccess();
@@ -265,7 +265,7 @@ function watch(c){
   },e=>{
     if(subs[c]!==un)return;
     const code=(e&&e.code)||'Fehler';delete subs[c];
-    if(code==='permission-denied'&&c!=='invl')checkAccess(c);
+    if(code==='permission-denied'&&c!=='invl'&&c!=='mail')checkAccess(c);
     else if(code!=='permission-denied')syncErr=code;
     setSync();
   });
@@ -273,12 +273,15 @@ function watch(c){
 }
 // Zugriff verweigert? Beim Server nachfragen, ob man (noch) Mitglied ist, statt sofort auszusperren
 const retries={};let checking=null;
+// Kein Mitglied mehr: Club-Daten vom Handy löschen (nicht, solange noch Ungesendetes wartet)
+function wipeClub(){if(Object.keys(pend).length)return;stopWatch();mem={}}
 function checkAccess(c){
   if(c)retries[c]=(retries[c]||0)+1;
   if(checking)return;
   checking=(async()=>{
-    try{const s=await fb.getDoc(fb.doc(fdb,fsPath('members/'+uid)));noAccess=!s.exists();if(s.exists()){const x={...s.data()};mem['members/'+uid]=x}}
-    catch(e){noAccess=(e&&e.code)==='permission-denied'}
+    try{const s=await fb.getDoc(fb.doc(fdb,fsPath('members/'+uid)));noAccess=!s.exists();if(s.exists()){const x={...s.data()};mem['members/'+uid]=x}
+      else if(!s.metadata.fromCache)wipeClub()}
+    catch(e){noAccess=(e&&e.code)==='permission-denied';if(noAccess)wipeClub()}   // Server sagt: kein Mitglied mehr → Club-Daten vom Handy löschen
     checking=null;
     if(!noAccess&&fs){for(const k of COLS)if((retries[k]||0)<4)watch(k)}
     persist();render();
@@ -293,6 +296,13 @@ function startWatch(){
   COLS.forEach(watch);
   Object.keys(pend).forEach(flush);
   syncState='on';persist();render();
+  if(user&&user.email)fb.setDoc(fb.doc(fdb,fsPath('mail/'+uid)),{e:user.email}).catch(()=>{});   // E-Mail nur für den Admin sichtbar
+}
+// Bis 1.6.5 stand die E-Mail im Mitglieds-Eintrag (für alle lesbar): der Admin verschiebt sie einmalig
+var migT=0;
+function migrateMail(){
+  migT=0;if(!fs||!can.admin()||!loadedC.members||!loadedC.mail)return;   // loadedC.mail: Regeln ab 1.6.6 sind eingespielt
+  for(const m of list('members'))if(m.email!=null){const {id,email,...r}=m;if(email&&!mem['mail/'+id])put('mail/'+id,{e:email});put('members/'+id,r)}
 }
 function ensureFb(){
   if(!FB)return Promise.resolve(false);
@@ -575,7 +585,7 @@ function render(){
   const a=document.activeElement;
   if(a&&a.closest&&a.closest('#app')&&a.matches('input,select,textarea')&&a.type!=='checkbox'&&(a.dataset.f||a.value)){dirty=true;return}
   dirty=false;
-  const eid=curId();if(fs){watchEv(eid);if(vE)watchEv(vE);if(can.admin())watch('invl')}
+  const eid=curId();if(fs){watchEv(eid);if(vE)watchEv(vE);if(can.admin()){watch('invl');watch('mail');if(!migT)migT=setTimeout(migrateMail,300)}}
   const ev=eid&&mem['evs/'+eid];
   $('#back').hidden=!stack.length;
   const sub=ev?(ev.name?ev.name+' · ':'')+fdate(ev.date):'kein Abend aktiv';
@@ -620,7 +630,7 @@ home(eid,ev,T){
   const en=entries(eid),me=myPid();
   const order=me?[...ps.filter(p=>p.id===me),...ps.filter(p=>p.id!==me)]:ps;
   const S=liveSum(eid),guests=ev.guests||[],bd=bdSinceLast();
-  const tile=(id,name,cls)=>{const t=(S[id]||{}).t||0,pts=(ev.pts||{})[id];return `<button class="pl${cls}" data-a="pl" data-id="${esc(id)}"><span class="tp"><span class="av" aria-hidden="true">${esc(ini(name))}</span><b>${esc(name)}${id===me?' <small>(ich)</small>':''}${cls===' gst'?' <small>(Gast)</small>':''}</b></span><span class="amt${t?'':' z'}">${eur(t)}${pts?` <small>· ${pts} P.</small>`:''}</span></button>`};
+  const tile=(id,name,cls)=>{const t=(S[id]||{}).t||0,pts=(ev.pts||{})[id];return `<button class="pl${cls}" data-a="pl" data-id="${esc(id)}"><span class="tp"><span class="av" aria-hidden="true">${esc(ini(name))}</span><b>${esc(name)}${id===me?' <small>(ich)</small>':''}${cls===' gst'?' <small>(Gast)</small>':''}</b></span><span class="amt${t?'':' z'}">${eur(t)}${pts?` <small>· ${esc(pts)} P.</small>`:''}</span></button>`};
   const cmp=ps.length+guests.length>6?' cmp':'';
   const body=ps.length||guests.length?`<div class="grid${cmp}">${order.map(p=>tile(p.id,p.name,p.id===me?' me':'')).join('')}${guests.map(g=>tile(g.id,g.name,' gst')).join('')}</div>`
    :`<div class="empty"><p>Noch keine Spieler angelegt.</p>${can.evs()?'<button class="pri" data-a="go" data-v="set" data-t="players">Spieler anlegen</button>':''}</div>`;
@@ -825,7 +835,7 @@ stat(eid,ev,T){
   const totS=r2(rows.reduce((a,r)=>a+r.s,0));
   return `<div class="seg">${[...years.slice(0,3),'all'].map(y=>`<button data-a="sty" data-y="${y}" aria-pressed="${stY===y}">${y==='all'?'Gesamt':y}</button>`).join('')}</div>
   <div class="kpis"><div class="kpi"><small>Abende</small><b>${E.length}</b></div><div class="kpi"><small>Strafen gesamt</small><b>${eur(totS)}</b></div>${top('w','Meiste Tagessiege',n=>n+'×')}${top('s','Strafenkönig',eur)}${top('ab','Treueste Seele',n=>n+(n===1?' Abend':' Abende'))}</div>
-  ${rows.length?`<div class="scroll"><table><thead><tr><th>Mitglied</th><th>Abende</th><th>Punkte</th><th>Ø</th><th>🏆</th><th>Strafen</th><th>Getränke</th></tr></thead><tbody>${rows.map(r=>`<tr><td>${esc(pname(r.id))}</td><td>${r.ab}</td><td>${r.pts}</td><td>${r.ab?(r.pts/r.ab).toLocaleString('de-DE',{maximumFractionDigits:1}):'–'}</td><td>${r.w}</td><td>${p2(r.s)}</td><td>${r.g}</td></tr>`).join('')}</tbody></table></div>`:'<div class="empty">Noch keine Daten.</div>'}
+  ${rows.length?`<div class="scroll"><table><thead><tr><th>Mitglied</th><th>Abende</th><th>Punkte</th><th>Ø</th><th>🏆</th><th>Strafen</th><th>Getränke</th></tr></thead><tbody>${rows.map(r=>`<tr><td>${esc(pname(r.id))}</td><td>${r.ab}</td><td>${esc(r.pts)}</td><td>${r.ab?(r.pts/r.ab).toLocaleString('de-DE',{maximumFractionDigits:1}):'–'}</td><td>${r.w}</td><td>${p2(r.s)}</td><td>${r.g}</td></tr>`).join('')}</tbody></table></div>`:'<div class="empty">Noch keine Daten.</div>'}
   <p class="note">Zählt abgerechnete Abende und den laufenden. Anwesend = als „da“ markiert oder etwas gebucht.</p>`;
 },
 
@@ -954,7 +964,7 @@ help(eid,ev,T){
   ${S('frueher','📖 Frühere Abende',`<p>${AL} <b>Mehr › Frühere Abende</b> zeigt alle Abende mit Summe; ✓ heißt abgerechnet. Antippen öffnet die Abendübersicht.</p><p>${SF} Einen laufenden Abend ohne Abrechnung beenden: <b>Mehr › Abend &amp; Datensicherung › „Abend beenden“</b>. Der Kassenwart kann ihn später abrechnen.</p><p>${AD} <b>Abend löschen:</b> früheren Abend öffnen › ganz unten „🗑️ Abend endgültig löschen“. Die App fragt nach und nennt, was verschwindet: alle Buchungen des Abends und seine Einträge im Kassenbuch (Abrechnung, Fehlstrafen, Wirtsrechnung). Nicht rückgängig zu machen – gedacht für Test- und Fehlabende.</p>`)}
   ${S('termine','📅 Termine, Geburtstage, Umfragen',`<p>${SF} <b>Termine anlegen:</b> Termine › „Neuer Termin“, auch als Serie (z. B. alle 4 Wochen oder monatlich).</p><p>${AL} <b>Zu- oder absagen:</b> „Zusage“, „Vielleicht“ oder „Absage“ tippen; nochmal tippen nimmt die Antwort zurück. ${SF} können über „Für andere eintragen“ auch für andere antworten.</p><p>Geburtstage der nächsten 60 Tage stehen unter den Terminen.</p><p>${SF} <b>Umfragen</b> starten unter Mehr › Umfragen; ${AL} stimmen mit einem Tipp ab (eine Stimme pro Konto, bis zum Beenden änderbar).</p>`)}
   ${S('stat','📊 Statistik',`<p>Pro Jahr oder gesamt: Abende, Punkte, Schnitt, Tagessiege, Strafen und Getränke pro Mitglied, dazu Meiste Tagessiege, Strafenkönig und „Treueste Seele“. Anwesend ist, wer „da“ ist oder etwas gebucht hat.</p><p class="note">Gezählt werden nur Abende, die mit dieser App gebucht wurden.</p>`)}
-  ${S('konto','🔑 Konto und Mitglieder',`<p>${AD} <b>Einladen:</b> Mehr › Konto &amp; Mitglieder › Spieler und Rolle wählen › „Einladen“ › „Einladung kopieren“ und per WhatsApp schicken. Der Code gilt 7 Tage und nur einmal.</p><p>${AL} <b>Beitreten:</b> App öffnen › Mehr › „Gemeinsam buchen (Club)“ › „Mit Einladung registrieren“ › Code, Name, E-Mail und Passwort.</p><p>${AD} Rollen und zugeordneten Spieler ändert der Admin in der Mitgliederliste; „Entfernen“ sperrt ein Konto sofort. Es muss immer mindestens einen Admin geben.</p>`)}
+  ${S('konto','🔑 Konto und Mitglieder',`<p>${AD} <b>Einladen:</b> Mehr › Konto &amp; Mitglieder › Spieler und Rolle wählen › „Einladen“ › „Einladung kopieren“ und per WhatsApp schicken. Der Code gilt 7 Tage und nur einmal.</p><p>${AL} <b>Beitreten:</b> App öffnen › Mehr › „Gemeinsam buchen (Club)“ › „Mit Einladung registrieren“ › Code, Name, E-Mail und Passwort.</p><p>${AD} Rollen und zugeordneten Spieler ändert der Admin in der Mitgliederliste; „Entfernen“ sperrt ein Konto sofort und löscht die Club-Daten auf dessen Handy. Es muss immer mindestens einen Admin geben.</p><p>${AD} Einladungen für Admin oder Kassenwart nur einzeln schicken, nicht in die Gruppe: Wer den Code hat, bekommt die Rolle. Unbenutzte Einladungen löschen.</p><p>${AL} <b>Datenschutz:</b> E-Mail-Adressen sieht nur der Admin. <b>Abmelden</b> löscht alle Club-Daten vom Handy – wichtig vor dem Weitergeben oder Verkaufen. Es geht nur mit Internet, damit keine Buchung verloren geht.</p>`)}
   ${S('faq','❓ Häufige Fragen',`<p><b>Neue Version installieren?</b> App ganz schließen und wieder öffnen, notfalls zweimal. Die Version steht unten unter <b>Mehr</b>.</p><p><b>Kein Netz in der Kegelbahn?</b> Weiterbuchen. Oben rechts steht „offline · n wartet“, abgeglichen wird automatisch.</p><p><b>„Buchungen werden noch geladen“?</b> Kurz warten, bis oben rechts der grüne Punkt steht, dann nochmal tippen. Bleibt es dabei: App schließen und mit Internet neu öffnen.</p><p><b>„Keine Berechtigung – Änderung wurde zurückgenommen“?</b> Das darf deine Rolle nicht.</p><p><b>Neues Handy?</b> App installieren und unter Mehr › Konto mit E-Mail und Passwort anmelden. Passwort vergessen? Dort „Passwort vergessen“.</p><p><b>Sicherung?</b> Mehr › Abend &amp; Datensicherung › „Sicherung herunterladen“ – am besten einmal im Monat.</p>`)}
   <div class="row"><button class="pri" data-a="back">Zurück</button></div></div>`;
 },
@@ -989,7 +999,7 @@ function clubView(){
   }
   h+=`<h3>${ms.length} Mitglieder</h3><div class="lst">${ms.map(m=>{const self=m.id===uid;
     if(!can.admin())return `<div class="grp" style="margin:0;padding:10px 12px"><b>${esc(m.name)}</b> · ${ROLES[m.role]||esc(m.role)}${m.pid?` · spielt als ${esc(pname(m.pid))}`:''}</div>`;
-    return `<div class="grp" style="margin:0;padding:10px 12px"><b>${esc(m.name)}</b>${self?' (du)':''}<br><small class="note">${esc(m.email||'')}</small>
+    return `<div class="grp" style="margin:0;padding:10px 12px"><b>${esc(m.name)}</b>${self?' (du)':''}<br><small class="note">${esc((mem['mail/'+m.id]||{}).e||m.email||'')}</small>
       <div class="mrow">${pidSel(m.pid||'',`data-f="mpid" data-id="${esc(m.id)}" aria-label="Spieler"`)}${roleSel(m.role,`data-f="mrole" data-id="${esc(m.id)}" aria-label="Rolle"${self?' disabled':''}`)}${self?'':`<button class="dng" data-a="rmmem" data-id="${esc(m.id)}" data-confirm>Entfernen</button>`}</div></div>`}).join('')}</div>
   ${can.admin()?'<p class="note">Die eigene Rolle kann nur ein anderer Admin ändern.</p>':''}
   <p class="note">Ohne Netz bucht die App weiter und gleicht ab, sobald wieder Verbindung besteht. Der Punkt oben rechts zeigt den Stand.</p>
@@ -1034,7 +1044,7 @@ async function redeem(code,name){
   if(inv.usedBy)throw {msg:'Diese Einladung wurde schon benutzt.'};
   if(inv.exp&&inv.exp.toMillis()<Date.now())throw {msg:'Diese Einladung ist abgelaufen.'};
   const b=fb.writeBatch(fdb);
-  b.set(fb.doc(fdb,'clubs/'+inv.club+'/members/'+uid),{name:name||(user&&user.email)||'Mitglied',email:(user&&user.email)||'',role:inv.role,pid:inv.pid||'',inv:tok,t:Date.now()});
+  b.set(fb.doc(fdb,'clubs/'+inv.club+'/members/'+uid),{name:name||((user&&user.email)||'').split('@')[0]||'Mitglied',role:inv.role,pid:inv.pid||'',inv:tok,t:Date.now()});
   b.update(fb.doc(fdb,'invites/'+tok),{usedBy:uid});
   b.set(fb.doc(fdb,'users/'+uid),{club:inv.club});
   await b.commit();
@@ -1044,7 +1054,7 @@ async function foundClub(name){
   const legacy=!!club,code=legacy?club:newCode();
   const b=fb.writeBatch(fdb);
   b.set(fb.doc(fdb,'clubs/'+code),{owner:uid,t:Date.now()});
-  b.set(fb.doc(fdb,'clubs/'+code+'/members/'+uid),{name:name||'Admin',email:(user&&user.email)||'',role:'admin',pid:'',t:Date.now()});
+  b.set(fb.doc(fdb,'clubs/'+code+'/members/'+uid),{name:name||'Admin',role:'admin',pid:'',t:Date.now()});
   b.set(fb.doc(fdb,'users/'+uid),{club:code});
   try{await b.commit()}catch(e){if(e&&e.code==='permission-denied')throw {msg:legacy?'Dieser Club wurde bereits von jemand anderem übernommen. Bitte lass dich vom Admin einladen.':'Club konnte nicht angelegt werden.'};throw e}
   if(!legacy){club=code;pend={};for(const p of Object.keys(mem)){if(isBooking(p))mem[p]={...mem[p],by:uid,bn:name||''};pend[p]={d:false,n:++seq}}}
@@ -1137,7 +1147,13 @@ const A={
   foundnew(){clubFlow=true;act(async()=>{const name=await createAccount();await foundClub(name)})},
   redeem(){const code=val('ic');act(async()=>{if(noAccess){stopWatch();club='';mem={};pend={};noAccess=false;persist()}await redeem(code,myName()||(user&&user.email||'').split('@')[0])})},
   found(){act(async()=>{await foundClub((user&&user.email||'').split('@')[0])})},
-  logout(){act(async()=>{await fb.signOut(auth);stopWatch();club='';uid='';acct=false;pend={};persist();location.reload()})},
+  logout(){act(async()=>{
+    if(fdb){const ok=await Promise.race([fb.waitForPendingWrites(fdb).then(()=>true),new Promise(r=>setTimeout(()=>r(false),6000))]);
+      if(!ok||Object.keys(pend).length)throw {msg:'Noch nicht alles gespeichert. Bitte erst Internet einschalten, dann abmelden.'}}
+    await fb.signOut(auth);stopWatch();
+    try{await fb.terminate(fdb);await fb.clearIndexedDbPersistence(fdb)}catch(e){}
+    mem={};club='';uid='';acct=false;pend={};dev='';try{localStorage.removeItem(LS)}catch(e){}
+    location.reload()})},
   mkinv(){const pid=val('ip'),r=val('ir')||'mitglied';act(async()=>{
     const code=newCode(8),exp=Date.now()+7*864e5,b=fb.writeBatch(fdb);
     b.set(fb.doc(fdb,'invites/'+code),{club,role:r,pid,exp:fb.Timestamp.fromMillis(exp),by:uid,usedBy:null});
@@ -1145,7 +1161,7 @@ const A={
     await b.commit();lastInv={code,role:r,pid,exp};toast('Einladung erstellt.')})},
   async cpinv(){const i=lastInv;if(!i)return;await copyOut(`Du bist zur Kegelabend-App unseres Clubs eingeladen${i.pid?' (als '+pname(i.pid)+')':''}.\n1. App öffnen: ${location.origin+location.pathname}\n   iPhone: in Safari → Teilen → „Zum Home-Bildschirm“. Android: Chrome → ⋮ → „App installieren“.\n2. In der App: Mehr → „Gemeinsam buchen (Club)“ → „Mit Einladung registrieren“.\n3. Einladungscode: ${showCode(i.code)} (gültig bis ${fday(i.exp)}, nur einmal verwendbar)`)},
   rminv(b){const id=b.dataset.id;act(async()=>{const bt=fb.writeBatch(fdb);bt.delete(fb.doc(fdb,'invites/'+id));bt.delete(fb.doc(fdb,'clubs/'+club+'/invl/'+id));await bt.commit();if(lastInv&&lastInv.code===id)lastInv=null;toast('Einladung zurückgezogen.')})},
-  rmmem(b){if(can.admin()&&b.dataset.id!==uid)put('members/'+b.dataset.id,null)},
+  rmmem(b){if(can.admin()&&b.dataset.id!==uid){put('members/'+b.dataset.id,null);if(mem['mail/'+b.dataset.id])put('mail/'+b.dataset.id,null)}},
   async iclaude(){try{await navigator.clipboard.writeText(IMP_PROMPT)}catch(e){}
     const w=window.open('https://claude.ai/new?q='+encodeURIComponent(IMP_PROMPT),'_blank');if(!w)location.href='https://claude.ai/new?q='+encodeURIComponent(IMP_PROMPT)},
   async ipaste(){try{const t=await navigator.clipboard.readText();if(t){impS.txt=t;const a=$('#itxt');if(a)a.value=t;A.iparse()}else toast('Zwischenablage ist leer.')}catch(e){toast('Einfügen nicht erlaubt – bitte ins Feld lange tippen › Einfügen.');const a=$('#itxt');a&&a.focus()}},

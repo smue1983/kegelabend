@@ -1,5 +1,16 @@
 # Änderungen
 
+## 1.6.6 – 2026-12-19
+
+Sicherheitsprüfung, Ergebnisse umgesetzt. **Neue `firestore.rules` in der Firebase-Konsole einspielen** – die App läuft auch mit den alten Regeln, die E-Mail- und Buchungs-Grenzen greifen aber erst mit den neuen.
+
+- **Abmelden löscht alle Club-Daten vom Handy** (App-Speicher und Firestore-Zwischenspeicher). Abmelden geht nur, wenn alles gespeichert ist.
+- **Entfernte Mitglieder:** Sobald der Server die Mitgliedschaft verneint, löscht die App die Club-Daten auf deren Handy (nicht, solange noch Ungesendetes wartet).
+- **E-Mail-Adressen nur für den Admin:** Sie stehen nicht mehr im Mitglieds-Eintrag (für alle lesbar), sondern in `mail/{uid}`, das nur der Admin lesen darf. Alte Einträge verschiebt die App des Admins automatisch, sobald die neuen Regeln aktiv sind.
+- **Regeln für Buchungen verschärft:** nur die bekannten Felder, Betrag höchstens 1000 €, Text höchstens 100 Zeichen; Mitglieder buchen nur in den laufenden, nicht abgerechneten Abend.
+- Datum und Punkte werden jetzt ebenfalls maskiert angezeigt (Schutz gegen eingeschleusten Code).
+- Anleitung: Hinweise zu Einladungen für Funktionsträger, Abmelden und E-Mail-Sichtbarkeit.
+
 ## 1.6.5 – 2026-12-19
 
 - **Anleitung überarbeitet** (Mehr › Anleitung): neue Abschnitte „📷 Preise per Foto einlesen“, „🏆 Anwesenheit und Punkte“, „📖 Frühere Abende“ (inkl. Löschen) und „🔑 Konto und Mitglieder“; Abrechnen mit Anwesenheit, Fehlstrafen und Wirtsrechnung, Kasse mit Zahlung per Tipp auf den Namen, Kompaktansicht am Abend, grüner Punkt oben rechts, aktualisierte Rollen und häufige Fragen (Update, „Buchungen werden noch geladen“, Sicherung).

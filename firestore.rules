@@ -73,8 +73,20 @@ service cloud.firestore {
         allow read: if isMember(club);
         allow create: if signedIn() && uid == request.auth.uid
                       && validRole(request.resource.data.role)
+                      && !('email' in request.resource.data)
                       && (founder(uid) || invited(uid));
         allow update: if hasRole(club, ['admin']) && validRole(request.resource.data.role);
+        allow delete: if hasRole(club, ['admin']) || (signedIn() && uid == request.auth.uid);
+      }
+
+      // E-Mail-Adressen: nur der Admin darf sie lesen (ab 1.6.6; vorher im Mitglieds-Eintrag)
+      match /mail/{uid} {
+        allow read: if hasRole(club, ['admin']);
+        allow create, update: if (hasRole(club, ['admin'])
+                                  || (signedIn() && uid == request.auth.uid
+                                      && existsAfter(/databases/$(database)/documents/clubs/$(club)/members/$(uid))))
+                              && request.resource.data.keys().hasOnly(['e'])
+                              && request.resource.data.e is string && request.resource.data.e.size() <= 200;
         allow delete: if hasRole(club, ['admin']) || (signedIn() && uid == request.auth.uid);
       }
 
@@ -146,13 +158,21 @@ service cloud.firestore {
       // Buchungen ab Version 1.2: eine pro Dokument
       match /evs/{eid}/b/{bid} {
         allow read: if isMember(club);
+        // Grenzen ab 1.6.6: feste Felder, Betrag bis 1000 €, Text bis 100 Zeichen;
+        // Mitglieder buchen nur in den laufenden, nicht abgerechneten Abend
         allow create: if isMember(club)
+                      && request.resource.data.keys().hasOnly(['pid', 'n', 'p', 'c', 't', 'by', 'bn', 'ts'])
                       && request.resource.data.by == request.auth.uid
                       && request.resource.data.ts == request.time
                       && request.resource.data.c in ['g', 'e', 's']
-                      && request.resource.data.p is number && request.resource.data.p >= 0
-                      && request.resource.data.n is string
-                      && (me(club).role in ['admin', 'schrift'] || request.resource.data.pid == me(club).pid);
+                      && request.resource.data.p is number && request.resource.data.p >= 0 && request.resource.data.p <= 1000
+                      && request.resource.data.n is string && request.resource.data.n.size() <= 100
+                      && request.resource.data.get('bn', '') is string && request.resource.data.get('bn', '').size() <= 100
+                      && request.resource.data.pid is string
+                      && (me(club).role in ['admin', 'schrift']
+                          || (request.resource.data.pid == me(club).pid
+                              && get(/databases/$(database)/documents/clubs/$(club)/meta/cur).data.eid == eid
+                              && get(/databases/$(database)/documents/clubs/$(club)/evs/$(eid)).data.get('closed', false) != true));
         allow update: if hasRole(club, ['admin', 'schrift']);
         // Löschen: Schriftführer/Admin immer; sonst nur die eigene Buchung kurz danach („Rückgängig“)
         allow delete: if hasRole(club, ['admin', 'schrift'])

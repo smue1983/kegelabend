@@ -8,5 +8,5 @@ export {
 export {
   initializeFirestore, persistentLocalCache, persistentMultipleTabManager, memoryLocalCache,
   collection, doc, getDoc, setDoc, deleteDoc, onSnapshot, writeBatch, serverTimestamp, Timestamp,
-  connectFirestoreEmulator
+  connectFirestoreEmulator, terminate, clearIndexedDbPersistence, waitForPendingWrites
 } from 'firebase/firestore';
