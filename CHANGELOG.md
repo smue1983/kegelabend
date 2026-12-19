@@ -1,5 +1,11 @@
 # Änderungen
 
+## 1.13.1 – 2026-12-19
+
+- **Runde nur mit Anwesenden:** „🍻 Runde“ zeigt wie der Abend-Bildschirm nur Anwesende (noch nicht Eingetragene rot gestrichelt) und Gäste. „Alle Mitglieder anzeigen“ blendet die Abwesenden ein; „Alle Anwesenden“ wählt nur die sichtbaren.
+- **Gemerkte Tafel-Kürzel verwalten:** Unter Mehr › Spieler listet „🎯 Gemerkte Tafel-Kürzel“ alle Kürzel je Spieler, auch die vom Kassenwart gemerkten. ✕ löscht ein falsches Kürzel (beim Spieler: Schriftführer/Admin, vom Kassenwart gemerkt: Kassenwart/Admin).
+- Anleitung ergänzt.
+
 ## 1.13.0 – 2026-12-19
 
 - **Tafel-Foto: Namen und Kürzel richtig zuordnen.** Die Reihenfolge der Namen an der Tafel spielt keine Rolle mehr. Claude schreibt die Namen jetzt genau so ab, wie sie an der Tafel stehen (der Auftrag enthält keine Spielerliste mehr), und die App ordnet sie selbst zu – auch Kürzel: Initialen („SM“ = Sven Martin) und Wortanfänge („Smü“ = Sascha Müller, „ABlo“ = Andreas Block), Umlaute auch als „ue“.
