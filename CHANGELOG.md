@@ -1,5 +1,10 @@
 # Änderungen
 
+## 1.12.0 – 2026-12-19
+
+- **Mit PayPal zahlen:** Neues Feld „PayPal-Link des Clubs“ in den Club-Einstellungen (Pool-Link `paypal.com/pool/…` oder `paypal.me/…`; andere Adressen werden abgelehnt). Nach dem Abrechnen zeigt die Abendübersicht bei jedem Mitglied einen Knopf „Betrag › PayPal“ mit dem Betrag des Abends laut Kassenbuch (inklusive Pauschale). Bei PayPal.Me ist der Betrag schon eingetragen, beim Pool gibt man ihn selbst ein. Das eigene Mitglied steht oben und ist hervorgehoben; wer ausgeglichen ist, sieht „✓ ausgeglichen“. Den Zahlungseingang trägt der Kassenwart wie bisher in der Kasse ein.
+- Anleitung ergänzt.
+
 ## 1.11.0 – 2026-12-19
 
 - **Bilderkegeln fest in der App:** Der Reiter „🎯 Bilder“ ist für alle sichtbar (Abend, Kasse, Bilder, Statistik, Mehr); der Beta-Schalter entfällt, alte `?beta=1`-Links funktionieren weiter.
