@@ -1,5 +1,9 @@
 # Änderungen
 
+## 1.14.2 – 2026-12-19
+
+- Beispiele in Anleitung und Hinweisen nutzen erfundene Namen („MM“ = Max Mustermann, „Kmö“ = Karl Möller, „PSchu“ = Peter Schulz).
+
 ## 1.14.1 – 2026-12-19
 
 - **Bilder-Reihenfolge per Nummer:** Beim Sortieren steht vor jedem Namen ein Zahlenfeld mit seinem Platz. Platz eintippen (z. B. 1 = ganz oben an der Tafel), die anderen rücken nach; zu große Zahlen setzen ans Ende. Die Pfeile ↑↓ bleiben.
@@ -7,7 +11,7 @@
 ## 1.14.0 – 2026-12-19
 
 - **Bilder: Reihenfolge wie an der Tafel.** Neuer Knopf „↕ Reihenfolge wie an der Tafel“ unter der Tabelle: Namen mit ↑↓ sortieren. Tabelle und Zahlenfeld (Weiterspringen) folgen dieser Reihenfolge; sie wird im Abend gespeichert, der nächste Abend übernimmt sie automatisch, „Zurücksetzen“ stellt die Spielerreihenfolge wieder her.
-- **Tafel-Foto nutzt die Reihenfolge als Hinweis:** Passt ein Name gleich gut zu mehreren Spielern (z. B. „SM“), entscheidet die Position an der Tafel; bei Rückfragen steht der Spieler an dieser Position zuerst. Allein entscheidet die Position nie – ein klar erkannter Name gilt auch an anderer Stelle.
+- **Tafel-Foto nutzt die Reihenfolge als Hinweis:** Passt ein Name gleich gut zu mehreren Spielern (z. B. „MM“), entscheidet die Position an der Tafel; bei Rückfragen steht der Spieler an dieser Position zuerst. Allein entscheidet die Position nie – ein klar erkannter Name gilt auch an anderer Stelle.
 - Anleitung ergänzt.
 
 ## 1.13.1 – 2026-12-19
@@ -18,8 +22,8 @@
 
 ## 1.13.0 – 2026-12-19
 
-- **Tafel-Foto: Namen und Kürzel richtig zuordnen.** Die Reihenfolge der Namen an der Tafel spielt keine Rolle mehr. Claude schreibt die Namen jetzt genau so ab, wie sie an der Tafel stehen (der Auftrag enthält keine Spielerliste mehr), und die App ordnet sie selbst zu – auch Kürzel: Initialen („SM“ = Sven Martin) und Wortanfänge („Smü“ = Sascha Müller, „ABlo“ = Andreas Block), Umlaute auch als „ue“.
-- **Rückfrage bei Unklarheit:** Passt ein Name zu mehreren Spielern oder zu keinem, fragt die App „❓ Wer ist „SM“?“ mit den passenden Spielern zum Antippen (oder „Nicht übernehmen“). Übernehmen geht erst, wenn alle Namen geklärt sind.
+- **Tafel-Foto: Namen und Kürzel richtig zuordnen.** Die Reihenfolge der Namen an der Tafel spielt keine Rolle mehr. Claude schreibt die Namen jetzt genau so ab, wie sie an der Tafel stehen (der Auftrag enthält keine Spielerliste mehr), und die App ordnet sie selbst zu – auch Kürzel: Initialen („MM“ = Max Mustermann) und Wortanfänge („Kmö“ = Karl Möller, „PSchu“ = Peter Schulz), Umlaute auch als „ue“.
+- **Rückfrage bei Unklarheit:** Passt ein Name zu mehreren Spielern oder zu keinem, fragt die App „❓ Wer ist „MM“?“ mit den passenden Spielern zum Antippen (oder „Nicht übernehmen“). Übernehmen geht erst, wenn alle Namen geklärt sind.
 - **Kürzel lernen:** Zugeordnete Tafel-Kürzel merkt sich die App beim Spieler und erkennt sie beim nächsten Mal sofort.
 - **Spieler:** neue Felder „Voller Name“ und „Kürzel an der Tafel“ unter Mehr › Spieler.
 - **Anleitung überarbeitet:** Tafel-Foto mit Namenszuordnung, Spieler-Einrichtung, PayPal-Link in den Club-Einstellungen, PayPal in der Kasse, neue FAQ-Einträge.
