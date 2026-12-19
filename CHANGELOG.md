@@ -1,5 +1,11 @@
 # Änderungen
 
+## 1.14.0 – 2026-12-19
+
+- **Bilder: Reihenfolge wie an der Tafel.** Neuer Knopf „↕ Reihenfolge wie an der Tafel“ unter der Tabelle: Namen mit ↑↓ sortieren. Tabelle und Zahlenfeld (Weiterspringen) folgen dieser Reihenfolge; sie wird im Abend gespeichert, der nächste Abend übernimmt sie automatisch, „Zurücksetzen“ stellt die Spielerreihenfolge wieder her.
+- **Tafel-Foto nutzt die Reihenfolge als Hinweis:** Passt ein Name gleich gut zu mehreren Spielern (z. B. „SM“), entscheidet die Position an der Tafel; bei Rückfragen steht der Spieler an dieser Position zuerst. Allein entscheidet die Position nie – ein klar erkannter Name gilt auch an anderer Stelle.
+- Anleitung ergänzt.
+
 ## 1.13.1 – 2026-12-19
 
 - **Runde nur mit Anwesenden:** „🍻 Runde“ zeigt wie der Abend-Bildschirm nur Anwesende (noch nicht Eingetragene rot gestrichelt) und Gäste. „Alle Mitglieder anzeigen“ blendet die Abwesenden ein; „Alle Anwesenden“ wählt nur die sichtbaren.
