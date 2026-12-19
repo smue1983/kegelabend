@@ -195,7 +195,7 @@ const ROLES={admin:'Admin',kasse:'Kassenwart',schrift:'Schriftführer',mitglied:
 const UNDO_MS=5000;
 
 /* ---------- Speicher: sofort lokal, im Club zusätzlich per Firebase ---------- */
-const APP_VERSION='1.6.2';
+const APP_VERSION='1.6.3';
 const LS='kegelabend.v1';
 let mem={},storeOk=true,dev='',club='',pend={},uid='',acct=false;
 try{const o=JSON.parse(localStorage.getItem(LS)||'{}');mem=o.mem||{};dev=o.dev||'';club=o.club||'';pend=o.pend||{};uid=o.uid||'';acct=!!o.acct}catch(e){storeOk=false}
@@ -469,6 +469,10 @@ function closeEv(eid){
     const st=att[pid],fa=st==='u'?fineU():st==='e'?fineE():0;
     if(pl&&!pl.off&&fa>0){put(ka,{k:'ch',pid,a:fa,d:E.date,txt:(st==='u'?'Unentschuldigt gefehlt ':'Gefehlt (entschuldigt) ')+fdate(E.date),eid,src:'abs'});n++}else if(mem[ka])put(ka,null);
   }
+  const wv=wirtV[eid]!=null?String(wirtV[eid]).trim():null,wa=wv?num(wv):NaN;
+  if(wv&&!isNaN(wa)&&wa>0){put('fin/wirt_'+eid,{k:'out',pid:'',a:r2(wa),d:E.date,txt:'Wirtsrechnung '+(E.name?E.name+' ':'')+fdate(E.date),eid,src:'wirt'});n++}
+  else if(wv===''&&mem['fin/wirt_'+eid])put('fin/wirt_'+eid,null);
+  delete wirtV[eid];
   put('evs/'+eid,{...E,att,sum:S,closed:true});
   if(curId()===eid)put('meta/cur',{eid:''});
   toast('Abend abgerechnet – '+n+' Buchungen im Kassenbuch.');
@@ -513,7 +517,7 @@ const A2={
     if(S[pid]&&S[pid].t>0){toast('Hat heute gebucht und zählt deshalb als anwesend.');return null}
     const val={d:1,e:'e',u:'u'}[k],cur=a[pid]===true?1:a[pid];if(cur===val)delete a[pid];else a[pid]=val;return{...E,att:a}})},
   attrest(b){evPatch(b.dataset.e,E=>{const a={...(E.att||{})},S=evSum({...E,id:b.dataset.e});for(const p of openAtt(E,S))a[p.id]=1;return{...E,att:a}})},
-  close(b){const e=b.dataset.e;vE=e;v={...v,e};closeEv(e)},
+  close(b){const e=b.dataset.e,w=$('#wirt');if(w)wirtV[e]=w.value;const x=String(wirtV[e]??'').trim();if(x&&(isNaN(num(x))||num(x)<0)){toast('Ungültiger Betrag beim Wirt.');return}vE=e;v={...v,e};closeEv(e)},
   reopen(b){reopenEv(b.dataset.e)},
   delev(b){delEv(b.dataset.e)},
   /* Kasse */
@@ -558,7 +562,7 @@ function toast(msg,undo){
 }
 
 /* ---------- Ansichten ---------- */
-let impS={},gOpen=false,v={s:'home'},tab='players',mcat='g',vE='',extra=false,copyTxt='',acc='login',lastInv=null,fForm=null,showAll={},stY=String(new Date().getFullYear());
+let wirtV={},impS={},gOpen=false,v={s:'home'},tab='players',mcat='g',vE='',extra=false,copyTxt='',acc='login',lastInv=null,fForm=null,showAll={},stY=String(new Date().getFullYear());
 const stack=[];
 function go(n){stack.push(v);v=n;extra=false;copyTxt='';window.scrollTo(0,0);render()}
 function back(){v=stack.pop()||{s:'home'};extra=false;copyTxt='';render()}
@@ -695,7 +699,8 @@ sum(eid,ev,T){
    :can.kasse()?(()=>{const S=liveSum(e2),op=openAtt(E,S),fe=players().filter(p=>attOf(E,p.id,S)==='e'),fu=players().filter(p=>attOf(E,p.id,S)==='u');
      const nm=a=>a.map(p=>esc(p.name)).join(', ');
      return op.length?`<div class="card"><b>Vor dem Abrechnen: Anwesenheit klären</b><p class="note" style="margin:4px 0 8px">Ohne Buchung und ohne Eintrag: ${nm(op)}</p><button class="pri" style="width:100%" data-a="go" data-v="att" data-e="${esc(e2)}">Anwesenheit eintragen</button></div>`
-     :`<div class="row"><button class="pri" data-a="close" data-e="${esc(e2)}" data-confirm>Abend abrechnen &amp; abschließen</button></div><p class="note">Bucht je Mitglied ${esc(catTxt)} als offenen Betrag ins Kassenbuch. Gäste bleiben außen vor.${fe.length&&fineE()>0?`<br>Fehlstrafe entschuldigt (${eur(fineE())}): ${nm(fe)}`:''}${fu.length&&fineU()>0?`<br>Unentschuldigt (${eur(fineU())}): ${nm(fu)}`:''}</p>`})()
+     :`<label class="f" for="wirt">An den Wirt bezahlt, inkl. Trinkgeld (optional)</label><input id="wirt" inputmode="decimal" data-f="wirt" data-e="${esc(e2)}" placeholder="leer = Kassenwart trägt die Ausgabe selbst ein" value="${wirtV[e2]!=null?esc(wirtV[e2]):(mem['fin/wirt_'+e2]?p2(mem['fin/wirt_'+e2].a):'')}">
+     <div class="row"><button class="pri" data-a="close" data-e="${esc(e2)}" data-confirm>Abend abrechnen &amp; abschließen</button></div><p class="note">Bucht je Mitglied ${esc(catTxt)} als offenen Betrag ins Kassenbuch. Gäste bleiben außen vor.${fe.length&&fineE()>0?`<br>Fehlstrafe entschuldigt (${eur(fineE())}): ${nm(fe)}`:''}${fu.length&&fineU()>0?`<br>Unentschuldigt (${eur(fineU())}): ${nm(fu)}`:''}</p>`})()
    :'<p class="note">Abrechnen und abschließen kann nur der Kassenwart.</p>'}
   ${can.admin()&&e2!==eid?`<h3>Abend löschen</h3><p class="note">Entfernt den Abend mit allen Buchungen und nimmt seine Einträge aus dem Kassenbuch. Nur für Admins.</p><div class="row" style="margin-top:0"><button class="dng" data-a="delev" data-e="${esc(e2)}" data-confirm style="min-height:52px">🗑️ Abend endgültig löschen</button></div>`:''}
   <div id="cpbox"></div>`;
@@ -1176,6 +1181,7 @@ document.addEventListener('change',e=>{
   else if(f==='evnote'){evPatch(t.dataset.e,E=>({...E,note:t.value}))}
   else if(f==='cfg'&&can.kasse()){const C=cfg();put('cfg/club',{...C,[t.dataset.k]:t.value.trim()})}
   else if(f==='cfgn'&&can.kasse()){const C=cfg(),p=String(t.value).trim()===''?0:num(t.value);if(isNaN(p)){toast('Ungültiger Betrag.');return}put('cfg/club',{...C,[t.dataset.k]:p})}
+  else if(f==='wirt'){wirtV[t.dataset.e]=t.value}
   else if(f==='ipn'||f==='ipp'){const r=(impS.rows||[])[+t.dataset.i];if(!r)return;if(f==='ipn'){const n=t.value.trim();if(n)r.n=n;else t.value=r.n}else{const p=num(t.value);if(isNaN(p)){t.value=p2(r.p);toast('Ungültiger Preis.')}else r.p=r2(p)}}
   else if(f==='fp'){const o=fForm&&fForm.pid;readF();if(fForm&&fForm.k==='pay'&&fForm.a!=null&&o&&fForm.a===Math.max(0,balance(o)))fForm.a=null;render()}
   else if((f==='mrole'||f==='mpid')&&can.admin()){const m=mem['members/'+id];if(!m)return;const k=f==='mrole'?'role':'pid';

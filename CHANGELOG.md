@@ -1,5 +1,9 @@
 # Änderungen
 
+## 1.6.3 – 2026-12-19
+
+- **Wirtsrechnung beim Abrechnen (optional):** In der Abendübersicht steht über „Abend abrechnen“ das Feld „An den Wirt bezahlt, inkl. Trinkgeld“. Ein Betrag wird als Ausgabe „Wirtsrechnung …“ ins Kassenbuch gebucht und senkt den Kassenstand. Bleibt das Feld leer, trägt der Kassenwart die Ausgabe wie bisher selbst ein. Beim erneuten Abrechnen steht der Betrag schon im Feld; Löschen des Abends nimmt auch diese Ausgabe heraus.
+
 ## 1.6.2 – 2026-12-19
 
 - **Abend löschen (nur Admin):** Mehr › Frühere Abende › Abend öffnen › „🗑️ Abend endgültig löschen“. Nach zweimal Tippen fragt die App mit Umfang nach (Anzahl Buchungen und Kassenbuch-Einträge). Gelöscht werden der Abend, alle seine Buchungen und seine Einträge im Kassenbuch (Abrechnung, Fehlstrafen). Ein laufender Abend lässt sich nicht löschen.
