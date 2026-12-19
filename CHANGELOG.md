@@ -1,5 +1,12 @@
 # Änderungen
 
+## 1.10.0 – 2026-12-19 (Beta: Bilderkegeln)
+
+- **Neuer Reiter „🎯 Bilder“ (Beta):** je Gerät einschaltbar unter Mehr › „🧪 Beta: Bilderkegeln“ oder per Link `?beta=1` (aus: `?beta=0`). Ohne Beta bleibt die App unverändert.
+- **Erfassen:** Tabelle pro Abend mit den 10 Bildern wie in der Kegelauswertung (Volle 9, Hintera., Schräg 6, Bauern, Damen → ZE 1; Schräg 6, Blättchen, Vordera., Vh s → ZE 2; Kranz → EE). Holz 0–9 eintippen, die Eingabe springt Bild für Bild zum nächsten Spieler. ZE 1, ZE 2, EE und Schnitt je Bild werden sofort gerechnet, 🏆 markiert den Besten des Abends. Endergebnisse lassen sich als Punkte des Abends übernehmen. Eintragen: Schriftführer, Kassenwart, Admin; nach dem Abrechnen nur der Admin.
+- **Auswertung über einen wählbaren Zeitraum** (Dieses Jahr, Letztes Jahr, 12 Monate, Alles, Von/Bis): Rangliste nach Ø Holz mit bestem/schlechtestem Ergebnis und Abendsiegen, Ø je Bild pro Spieler, Club-Rekord, Jahresvergleich mit Ø und Highscore.
+- Gespeichert im jeweiligen Abend – keine Änderung an den Firestore-Regeln nötig. Keine Altdaten übernommen.
+
 ## 1.9.2 – 2026-12-19
 
 - **5 € Pauschale je Kegelabend für alle Mitglieder:** Beim Abrechnen bekommt jedes aktive Mitglied die Pauschale (Betrag aus den Club-Einstellungen), ob da oder entschuldigt – bisher nur die entschuldigt Fehlenden. Kassenbuch-Text „Pauschale Kegelabend …“ bzw. „… (entschuldigt)“.

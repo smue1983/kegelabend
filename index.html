@@ -138,6 +138,22 @@ textarea{width:100%;min-height:160px;font:14px/1.4 monospace;border-radius:12px;
 .kpi b{font-size:24px}
 .scroll{overflow-x:auto;border-radius:16px}
 .scroll table td,.scroll table th{white-space:nowrap}
+/* Bilderkegeln (Beta) */
+.bt{width:auto;min-width:100%}
+.bt th,.bt td{padding:4px 3px;text-align:center}
+.bt tbody tr{cursor:default}
+.bt th:first-child,.bt td:first-child{position:sticky;left:0;z-index:1;background:var(--card);text-align:left;padding-left:10px;max-width:120px;overflow:hidden;text-overflow:ellipsis;font-weight:700}
+.bt th.bn{vertical-align:bottom;font-size:12px;line-height:1.1;padding-top:8px}
+.bt th.bn span{writing-mode:vertical-rl;transform:rotate(180deg);display:inline-block}
+.bt input.bv{width:36px;min-height:42px;padding:0;text-align:center;font-size:19px;font-weight:700;border-radius:9px}
+.bt input.bv:focus{border-color:var(--wal);outline:2px solid var(--wal)}
+.bt input.err{border-color:var(--red)}
+.bt .ze{font-weight:800;color:var(--wal);background:var(--soft);min-width:38px}
+.bt .ee{font-weight:800;font-size:18px;min-width:42px}
+.bt tfoot td{font-size:13px;font-weight:700;color:var(--mut)}
+.bt .top{color:var(--ok)}
+.bt tr.win td:first-child::after{content:' 🏆'}
+.beta{display:inline-block;font-size:11px;font-weight:800;color:#fff;background:var(--amb);border-radius:8px;padding:1px 6px;vertical-align:middle;margin-left:6px}
 .neg{color:var(--red);font-weight:800}.pos{color:var(--ok);font-weight:800}
 .badge{display:inline-block;border-radius:99px;padding:2px 10px;font-size:13px;font-weight:600;background:var(--soft);color:var(--wal);border:0}
 label.f{display:block;font-size:14px;color:var(--mut);margin:12px 0 4px}
@@ -218,7 +234,10 @@ const ROLES={admin:'Admin',kasse:'Kassenwart',schrift:'Schriftführer',mitglied:
 const UNDO_MS=5000;
 
 /* ---------- Speicher: sofort lokal, im Club zusätzlich per Firebase ---------- */
-const APP_VERSION='1.9.2';
+const APP_VERSION='1.10.0';
+// Beta-Funktionen (Bilderkegeln): je Gerät einschaltbar, auch per Link …/?beta=1 (aus: ?beta=0)
+let beta=localStorage.getItem('kegelabend.beta')==='1';
+try{const q=new URLSearchParams(location.search).get('beta');if(q!=null){beta=q!=='0';if(beta)localStorage.setItem('kegelabend.beta','1');else localStorage.removeItem('kegelabend.beta');history.replaceState(null,'',location.pathname)}}catch(e){}
 const LS='kegelabend.v1';
 let mem={},storeOk=true,dev='',club='',pend={},uid='',acct=false;
 try{const o=JSON.parse(localStorage.getItem(LS)||'{}');mem=o.mem||{};dev=o.dev||'';club=o.club||'';pend=o.pend||{};uid=o.uid||'';acct=!!o.acct}catch(e){storeOk=false}
@@ -556,6 +575,10 @@ const evPatch=(e2,f)=>{const E=mem['evs/'+e2];if(!E||!(can.evs()||can.kasse()))r
 function readF(){if(!fForm)return;const g=id=>$(id);if(g('#fp'))fForm.pid=g('#fp').value;if(g('#fa')){const a=num(g('#fa').value);fForm.a=isNaN(a)?null:a}if(g('#fd'))fForm.d=g('#fd').value;if(g('#ft'))fForm.txt=g('#ft').value.trim()}
 const blur=()=>{document.activeElement&&document.activeElement.blur&&document.activeElement.blur()};
 const A2={
+  bmode(b){v={...v,m:b.dataset.k};render()},
+  brng(b){bR=bRange(b.dataset.k);render()},
+  betatog(){beta=!beta;if(beta)localStorage.setItem('kegelabend.beta','1');else localStorage.removeItem('kegelabend.beta');toast(beta?'Beta „Bilderkegeln“ eingeschaltet – neuer Reiter „🎯 Bilder“ unten.':'Beta ausgeschaltet.');render()},
+  bpts(b){const e2=b.dataset.e;evPatch(e2,E=>{const pts={...(E.pts||{})};let n=0;for(const pid in (E.bild||{})){const ee=bCalc(bRow(E,pid)).ee;if(ee!=null){pts[pid]=ee;n++}}return {...E,pts}});toast('Endergebnisse als Punkte übernommen – Tagessieger steht unter „Anwesend“.')},
   back,
   more(b){showAll[b.dataset.k]=!showAll[b.dataset.k];render()},
   /* Abend */
@@ -617,6 +640,92 @@ function toast(msg,undo){
   t.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('on'),undo?UNDO_MS:2500);
 }
 
+
+/* ---------- Bilderkegeln (Beta) ---------- */
+// Reihenfolge und Höchstwerte wie in der Kegelauswertung des Clubs: 5 Bilder = ZE 1, 4 weitere = ZE 2, Kranz = Endergebnis (EE)
+const BILD=[['Volle 9',9],['Hintera.',9],['Schräg 6',6],['Bauern',9],['Damen',9],['Schräg 6',6],['Blättchen',9],['Vordera.',9],['Vh s',9],['Kranz',9]];
+const bRow=(E,pid)=>{const a=((E&&E.bild)||{})[pid];return Array.from({length:BILD.length},(_,i)=>a&&a[i]!=null&&a[i]!==''?+a[i]:null)};
+function bCalc(a){
+  const s=(i,j)=>{let t=0;for(let k=i;k<j;k++){if(a[k]==null)return null;t+=a[k]}return t};
+  return {ze1:s(0,5),ze2:s(0,9),ee:s(0,10),n:a.filter(x=>x!=null).length,sum:a.reduce((t,x)=>t+(x||0),0)};
+}
+const f1=n=>n==null||isNaN(n)?'–':(+n).toLocaleString('de-DE',{maximumFractionDigits:1,minimumFractionDigits:Number.isInteger(+n)?0:1});
+// wer wird an diesem Abend erfasst: Anwesende und noch Offene (Mitglieder), dazu Gäste; wer schon Werte hat, bleibt immer drin
+function bPeople(E,S){
+  const B=E.bild||{};
+  const ms=players().filter(p=>B[p.id]||!['e','u'].includes(attOf(E,p.id,S))).map(p=>({id:p.id,n:p.name}));
+  const gs=(E.guests||[]).map(g=>({id:g.id,n:g.name,g:1}));
+  const gone=Object.keys(B).filter(id=>!ms.some(m=>m.id===id)&&!gs.some(g=>g.id===id)).map(id=>({id,n:pname(id,E.id)}));
+  return [...ms,...gs,...gone];
+}
+// Abendsieger im Bilderkegeln: höchstes Endergebnis (nur vollständige Reihen von Mitgliedern)
+function bWin(E){let mx=-1,w=[];for(const pid in (E.bild||{})){if(isGuest(pid,E))continue;const ee=bCalc(bRow(E,pid)).ee;if(ee==null)continue;if(ee>mx){mx=ee;w=[pid]}else if(ee===mx)w.push(pid)}return {mx,w}}
+let bR=null;   // Zeitraum der Auswertung {f,t}
+function bRange(k){const y=new Date().getFullYear(),t=today();
+  if(k==='y')return {f:y+'-01-01',t:y+'-12-31',k};
+  if(k==='ly')return {f:(y-1)+'-01-01',t:(y-1)+'-12-31',k};
+  if(k==='12'){const d=new Date();d.setFullYear(d.getFullYear()-1);d.setDate(d.getDate()+1);return {f:d.toISOString().slice(0,10),t,k}}
+  return {f:'2000-01-01',t:'2099-12-31',k:'all'};
+}
+function bSet(e2,pid,i,val){
+  const E=mem['evs/'+e2];if(!E||!(can.evs()||can.kasse())||(E.closed&&!can.admin()))return;
+  evPatch(e2,E=>{const B={...(E.bild||{})},a=bRow(E,pid);a[i]=val;if(a.every(x=>x==null))delete B[pid];else B[pid]=a;return {...E,bild:B}});
+}
+// Summen in der Tabelle sofort aktualisieren (ohne neu zu zeichnen, damit die Eingabe nicht springt)
+function bDom(tb){
+  if(!tb)return;const rows=[...tb.querySelectorAll('tbody tr')];
+  for(const tr of rows){const a=[...tr.querySelectorAll('input.bv')].map(x=>x.value===''?null:+x.value),c=bCalc(a);
+    for(const k of ['ze1','ze2','ee']){const td=tr.querySelector('.'+k+'c');if(td)td.textContent=c[k]==null?(k==='ee'&&c.n?'('+c.sum+')':''):c[k]}}
+  const cols=BILD.length;
+  tb.querySelectorAll('tfoot [data-col]').forEach(td=>{const i=+td.dataset.col,vals=rows.map(tr=>{const x=tr.querySelectorAll('input.bv')[i];return x&&x.value!==''?+x.value:null}).filter(x=>x!=null);td.textContent=vals.length?f1(vals.reduce((a,b)=>a+b,0)/vals.length):''});
+}
+function bNext(t){
+  const tb=t.closest('table'),i=+t.dataset.i,rows=[...tb.querySelectorAll('tbody tr')],r=rows.indexOf(t.closest('tr'));
+  // Spielweise: ein Bild nach dem anderen, alle Spieler nacheinander – also in der Spalte nach unten, dann nächstes Bild
+  if(r<rows.length-1)return rows[r+1].querySelectorAll('input.bv')[i];
+  return i<BILD.length-1?rows[0].querySelectorAll('input.bv')[i+1]:null;
+}
+function bTable(e2,E,ro){
+  const S=evSum({...E,id:e2}),ppl=bPeople({...E,id:e2},S),win=bWin(E);
+  const head=BILD.map((b,i)=>`<th class="bn"><span>${i+1}. ${esc(b[0])}</span></th>${i===4?'<th class="bn ze"><span>ZE 1</span></th>':i===8?'<th class="bn ze"><span>ZE 2</span></th>':''}`).join('');
+  const body=ppl.map(p=>{const a=bRow(E,p.id),c=bCalc(a);
+    const cells=a.map((x,i)=>`<td><input class="bv" data-f="bv" data-e="${esc(e2)}" data-id="${esc(p.id)}" data-i="${i}" inputmode="numeric" pattern="[0-9]*" autocomplete="off" aria-label="${esc(p.n)}: ${esc(BILD[i][0])}" value="${x==null?'':x}" ${ro?'disabled':''}></td>${i===4?`<td class="ze ze1c">${c.ze1??''}</td>`:i===8?`<td class="ze ze2c">${c.ze2??''}</td>`:''}`).join('');
+    return `<tr class="${win.w.includes(p.id)&&win.mx>0?'win':''}"><td title="${esc(p.n)}">${esc(p.n)}${p.g?' <small>(Gast)</small>':''}</td>${cells}<td class="ee eec">${c.ee??(c.n?'('+c.sum+')':'')}</td></tr>`}).join('');
+  const foot=BILD.map((b,i)=>`<td data-col="${i}"></td>${i===4||i===8?'<td></td>':''}`).join('');
+  return `<div class="scroll"><table class="bt" id="btab"><thead><tr><th>Spieler</th>${head}<th class="bn ee"><span>EE (Holz)</span></th></tr></thead><tbody>${body}</tbody><tfoot><tr><td>Ø</td>${foot}<td></td></tr></tfoot></table></div>`;
+}
+function bStatHtml(){
+  const r=bR||(bR=bRange('y'));
+  const E=evs().filter(e=>e.bild&&Object.keys(e.bild).length&&e.date>=r.f&&e.date<=r.t);
+  const P={};const row=id=>P[id]=P[id]||{id,n:0,ee:0,best:null,worst:null,bs:Array(BILD.length).fill(0),bn:Array(BILD.length).fill(0),w:0,yr:{}};
+  let rec=null,games=0,eeSum=0;
+  for(const e of E){const win=bWin(e);
+    for(const pid in e.bild){if(isGuest(pid,e))continue;const a=bRow(e,pid),c=bCalc(a),o=row(pid);
+      a.forEach((x,i)=>{if(x!=null){o.bs[i]+=x;o.bn[i]++}});
+      if(c.ee==null)continue;
+      o.n++;o.ee+=c.ee;games++;eeSum+=c.ee;
+      if(o.best==null||c.ee>o.best)o.best=c.ee;if(o.worst==null||c.ee<o.worst)o.worst=c.ee;
+      const y=String(e.date).slice(0,4),Y=o.yr[y]=o.yr[y]||{n:0,s:0,mx:0};Y.n++;Y.s+=c.ee;Y.mx=Math.max(Y.mx,c.ee);
+      if(!rec||c.ee>rec.ee)rec={ee:c.ee,pid,d:e.date}}
+    if(win.mx>0)win.w.forEach(id=>row(id).w++)}
+  const rows=Object.values(P).filter(o=>o.n||o.bn.some(x=>x)).sort((a,b)=>(b.n?b.ee/b.n:-1)-(a.n?a.ee/a.n:-1)||b.n-a.n);
+  const avgB=i=>{let s=0,n=0;rows.forEach(o=>{s+=o.bs[i];n+=o.bn[i]});return n?s/n:null};
+  const bestB=BILD.map((_,i)=>Math.max(...rows.map(o=>o.bn[i]?o.bs[i]/o.bn[i]:-1)));
+  const years=[...new Set(E.map(e=>String(e.date).slice(0,4)))].sort();
+  const q=(k,l)=>`<button data-a="brng" data-k="${k}" aria-pressed="${r.k===k}">${l}</button>`;
+  return `<div class="seg">${q('y','Dieses Jahr')}${q('ly','Letztes Jahr')}${q('12','12 Monate')}${q('all','Alles')}</div>
+  <div class="row" style="margin-top:0"><div style="flex:1"><label class="f" for="bf">Von</label><input id="bf" type="date" data-f="brf" value="${esc(r.k==='all'?'':r.f)}"></div><div style="flex:1"><label class="f" for="bt2">Bis</label><input id="bt2" type="date" data-f="brt" value="${esc(r.k==='all'?'':r.t)}"></div></div>
+  ${!E.length?'<div class="empty">In diesem Zeitraum wurde noch kein Bilderkegeln erfasst.</div>':`
+  <div class="kpis"><div class="kpi"><small>Abende</small><b>${E.length}</b></div><div class="kpi"><small>Ø Holz (Club)</small><b>${f1(games?eeSum/games:null)}</b></div>${rec?`<div class="kpi"><small>Höchstes Ergebnis</small><b>${rec.ee}</b><small>${esc(pname(rec.pid))}, ${fdate(rec.d)}</small></div>`:''}</div>
+  <h3>Rangliste nach Ø Holz</h3>
+  <div class="scroll"><table class="bt"><thead><tr><th>Spieler</th><th>Spiele</th><th>Ø Holz</th><th>Bestes</th><th>Schlechtestes</th><th>🏆</th></tr></thead><tbody>${rows.map((o,k)=>`<tr><td>${k+1}. ${esc(pname(o.id))}</td><td>${o.n}</td><td class="ee">${o.n?f1(o.ee/o.n):'–'}</td><td>${o.best??'–'}</td><td>${o.worst??'–'}</td><td>${o.w||''}</td></tr>`).join('')}</tbody></table></div>
+  <h3>Ø je Bild</h3><p class="note" style="margin-top:-4px">Grün = Bester des Zeitraums in diesem Bild.</p>
+  <div class="scroll"><table class="bt"><thead><tr><th>Spieler</th>${BILD.map((b,i)=>`<th class="bn"><span>${i+1}. ${esc(b[0])}</span></th>`).join('')}</tr></thead><tbody>${rows.map(o=>`<tr><td>${esc(pname(o.id))}</td>${BILD.map((_,i)=>{const a=o.bn[i]?o.bs[i]/o.bn[i]:null;return `<td class="${a!=null&&Math.abs(a-bestB[i])<1e-9?'top':''}">${f1(a)}</td>`}).join('')}</tr>`).join('')}</tbody><tfoot><tr><td>Club</td>${BILD.map((_,i)=>`<td>${f1(avgB(i))}</td>`).join('')}</tr></tfoot></table></div>
+  ${years.length>1?`<h3>Jahresvergleich</h3><p class="note" style="margin-top:-4px">Ø Holz, darunter das beste Ergebnis (Highscore) des Jahres.</p>
+  <div class="scroll"><table class="bt"><thead><tr><th>Spieler</th>${years.map(y=>`<th>${y}</th>`).join('')}</tr></thead><tbody>${rows.map(o=>`<tr><td>${esc(pname(o.id))}</td>${years.map(y=>{const Y=o.yr[y];return `<td>${Y?`<b>${f1(Y.s/Y.n)}</b><br><small>${Y.mx}</small>`:'–'}</td>`}).join('')}</tr>`).join('')}</tbody></table></div>`:''}
+  <p class="note">Ø Holz, Bestes und Rangliste zählen nur vollständige Reihen (alle ${BILD.length} Bilder). Die Bild-Durchschnitte zählen jeden eingetragenen Wert. Gäste sind nicht dabei.</p>`}`;
+}
+
 /* ---------- Ansichten ---------- */
 let wirtV={},impS={},gOpen=false,absOpen=false,v={s:'home'},tab='players',mcat='g',vE='',extra=false,copyTxt='',acc='login',lastInv=null,fForm=null,showAll={},stY=String(new Date().getFullYear());
 const stack=[];
@@ -639,10 +748,12 @@ function render(){
   $('#ttl').innerHTML=esc(title)+'<small>'+esc(sub)+'</small>';
   $('#app').innerHTML=banner()+html;
   const cur=NAVOF[v.s]||(v.e&&v.e!==eid?'mehr':'home');
-  $('#nav').innerHTML=[['home','🎳','Abend'],['kasse','💶','Kasse'],['termine','📅','Termine'],['stat','📊','Statistik'],['mehr','☰','Mehr']].map(([k,i,l])=>`<button data-a="nav" data-v="${k}"${cur===k?' aria-current="page"':''}><span aria-hidden="true">${i}</span>${l}</button>`).join('');
+  const NB=[['home','🎳','Abend'],['kasse','💶','Kasse'],['termine','📅','Termine'],...(beta?[['bild','🎯','Bilder']]:[]),['stat','📊','Statistik'],['mehr','☰','Mehr']];
+  $('#nav').style.gridTemplateColumns=`repeat(${NB.length},1fr)`;
+  $('#nav').innerHTML=NB.map(([k,i,l])=>`<button data-a="nav" data-v="${k}"${cur===k?' aria-current="page"':''}><span aria-hidden="true">${i}</span>${l}</button>`).join('');
   if(armed.k&&armed.until>Date.now()){const x=[...document.querySelectorAll('#app [data-confirm]')].find(e=>armKey(e)===armed.k);x&&arm(x)}
   if(focusId){const f=document.getElementById(focusId);focusId='';f&&f.focus()}
-  setSync();fitGrids();
+  setSync();fitGrids();bDom($('#btab'));
 }
 // Kacheln an den freien Platz anpassen: Spaltenzahl, Kachelhöhe und Schrift je nach Bildschirm
 function fitGrids(){
@@ -679,7 +790,7 @@ function applyGrid(g,best){
   g.style.gridTemplateColumns=`repeat(${best.c},minmax(0,1fr))`;g.style.gridAutoRows=Math.floor(best.h)+'px';g.style.setProperty('--fs',fs+'px');
 }
 let fitT=0;addEventListener('resize',()=>{clearTimeout(fitT);fitT=setTimeout(fitGrids,120)});
-const NAVOF={imp:'mehr',kasse:'kasse',fm:'kasse',fadd:'kasse',termine:'termine',dadd:'termine',stat:'stat',mehr:'mehr',set:'mehr',help:'mehr',polls:'mehr',cfg:'mehr',hist:'mehr'};
+const NAVOF={imp:'mehr',kasse:'kasse',fm:'kasse',fadd:'kasse',termine:'termine',dadd:'termine',stat:'stat',bild:'bild',mehr:'mehr',set:'mehr',help:'mehr',polls:'mehr',cfg:'mehr',hist:'mehr'};
 let focusId='',armed={};
 const armKey=b=>[b.dataset.a,b.dataset.id||'',b.dataset.e||''].join('|');
 function arm(b){b.dataset.armed=1;b.dataset.old=b.textContent;b.textContent='Sicher? Nochmal tippen'}
@@ -927,6 +1038,25 @@ dadd(eid,ev,T){
   <div class="row"><button class="pri" data-a="dsave">Speichern</button></div>`;
 },
 
+/* ----- Bilderkegeln (Beta) ----- */
+bild(eid,ev,T){
+  T('Bilderkegeln');
+  if(!beta)return '<div class="empty">Bilderkegeln ist eine Beta-Funktion. Einschalten unter Mehr › „🧪 Beta: Bilderkegeln“.</div>';
+  const m=v.m||'e';
+  const seg=`<div class="seg"><button data-a="bmode" data-k="e" aria-pressed="${m==='e'}">✏️ Erfassen</button><button data-a="bmode" data-k="a" aria-pressed="${m==='a'}">📊 Auswertung</button></div>`;
+  if(m==='a')return seg+bStatHtml();
+  const all=evs(),e2=(v.e&&mem['evs/'+v.e])?v.e:(eid||(all[0]&&all[0].id));
+  if(!e2)return seg+'<div class="empty">Noch kein Abend. Zuerst unter „Abend“ einen Abend starten – dann hier die Bilder eintragen.</div>';
+  const E=mem['evs/'+e2],ro=!(can.evs()||can.kasse())||(E.closed&&!can.admin()),win=bWin(E);
+  const opts=all.slice(0,40).map(e=>opt(e.id,fdate(e.date)+(e.name?' · '+e.name:'')+(e.id===eid?' (läuft)':e.closed?' ✓':''),e2)).join('');
+  const done=Object.keys(E.bild||{}).filter(pid=>bCalc(bRow(E,pid)).ee!=null);
+  return seg+`<label class="f" for="bev">Abend</label><select id="bev" data-f="bev">${opts}</select>
+  <p class="note">${ro?(E.closed&&(can.evs()||can.kasse())?'Abend ist abgerechnet – ändern kann nur der Admin.':'Eintragen können Schriftführer, Kassenwart und Admin.'):'Feld antippen und Holz eintippen (0–9). Danach springt die Eingabe zum nächsten Spieler, nach dem letzten zum nächsten Bild – so wie gespielt wird.'}</p>
+  ${bTable(e2,E,ro)}
+  ${win.mx>0?`<p class="note" style="font-size:16px">🏆 Bester heute: <b>${win.w.map(id=>esc(pname(id,e2))).join(', ')}</b> mit ${win.mx} Holz</p>`:''}
+  ${!ro&&done.length?`<div class="row"><button class="sec" data-a="bpts" data-e="${esc(e2)}" data-confirm>Endergebnisse als Punkte des Abends übernehmen (${done.length})</button></div>`:''}`;
+},
+
 /* ----- Statistik ----- */
 stat(eid,ev,T){
   T('Statistik');
@@ -1013,6 +1143,7 @@ mehr(eid,ev,T){
   ${b('data-a="go" data-v="hist"','📖 Frühere Abende')}
   ${b('data-a="go" data-v="set" data-t="ev"','💾 Abend &amp; Datensicherung')}
   ${can.kasse()?b('data-a="go" data-v="cfg"','⚙️ Club-Einstellungen'):''}
+  ${b('data-a="betatog"','🧪 Beta: Bilderkegeln',`<span class="badge">${beta?'an':'aus'}</span> `)}
   ${b('data-a="go" data-v="set" data-t="club"',club?'🔑 Konto &amp; Mitglieder':'🔗 Gemeinsam buchen (Club)',club&&uid?`<span class="badge">${esc(ROLES[r]||r)}</span> `:'')}
   </div>
   <h3>Deine Rechte</h3><div class="card">${!club?'<b>Dieses Handy arbeitet für sich.</b> Du darfst alles. Mit einem Club buchen mehrere Handys gemeinsam, jeder mit eigenem Konto und Rolle.'
@@ -1080,6 +1211,7 @@ help(eid,ev,T){
   ${S('frueher','📖 Frühere Abende',`<p>${AL} <b>Mehr › Frühere Abende</b> zeigt alle Abende mit Summe; ✓ heißt abgerechnet. Antippen öffnet die Abendübersicht.</p><p>${SF} Einen laufenden Abend ohne Abrechnung beenden: <b>Mehr › Abend &amp; Datensicherung › „Abend beenden“</b>. Der Kassenwart kann ihn später abrechnen.</p><p>${AD} <b>Abend löschen:</b> früheren Abend öffnen › ganz unten „🗑️ Abend endgültig löschen“. Die App fragt nach und nennt, was verschwindet: alle Buchungen des Abends und seine Einträge im Kassenbuch (Abrechnung, Pauschalen, Wirtsrechnung). Nicht rückgängig zu machen – gedacht für Test- und Fehlabende.</p>`)}
   ${S('termine','📅 Termine, Geburtstage, Umfragen',`<p>${SF} <b>Termine anlegen:</b> Termine › „Neuer Termin“, auch als Serie (z. B. alle 4 Wochen oder monatlich).</p><p>${AL} <b>Zu- oder absagen:</b> „Zusage“, „Vielleicht“ oder „Absage“ tippen; nochmal tippen nimmt die Antwort zurück. ${SF} können über „Für andere eintragen“ auch für andere antworten.</p><p>Geburtstage der nächsten 60 Tage stehen unter den Terminen.</p><p>${SF} <b>Umfragen</b> starten unter Mehr › Umfragen; ${AL} stimmen mit einem Tipp ab (eine Stimme pro Konto, bis zum Beenden änderbar).</p>`)}
   ${S('stat','📊 Statistik',`<p>Pro Jahr oder gesamt: Abende, Punkte, Schnitt, Tagessiege, Strafen und Getränke pro Mitglied, dazu Meiste Tagessiege, Strafenkönig und „Treueste Seele“. Anwesend ist, wer „da“ ist oder etwas gebucht hat.</p><p class="note">Gezählt werden nur Abende, die mit dieser App gebucht wurden.</p>`)}
+  ${S('bild','🎯 Bilderkegeln (Beta)',`<p>Noch in Erprobung, daher je Gerät einschaltbar: <b>Mehr › „🧪 Beta: Bilderkegeln“</b> (oder Link mit <code>?beta=1</code>). Unten erscheint dann der Reiter <b>„🎯 Bilder“</b>.</p><p><b>✏️ Erfassen</b> – oben den Abend wählen (vorgewählt: der laufende). Die Tabelle zeigt die Anwesenden, noch Offenen und Gäste mit den 10 Bildern wie in der Kegelauswertung: Volle 9, Hintera., Schräg 6, Bauern, Damen → <b>ZE 1</b>; Schräg 6, Blättchen, Vordera., Vh s → <b>ZE 2</b>; Kranz → <b>EE</b> (Holz des Abends).</p><ol><li>Erstes Feld antippen, Holz eintippen (0–9).</li><li>Die Eingabe springt zum nächsten Spieler, nach dem letzten zum nächsten Bild – also Bild für Bild, wie gespielt wird. Jedes Feld lässt sich auch direkt antippen und überschreiben; leeren = nicht gespielt.</li><li>ZE 1, ZE 2 und EE rechnet die App; unten steht der Schnitt je Bild, 🏆 markiert den Besten des Abends.</li><li>Optional: „Endergebnisse als Punkte des Abends übernehmen“ – dann zählt das Bilderkegeln auch für Tagessieger und Statistik.</li></ol><p><b>📊 Auswertung</b> – Zeitraum wählen (Dieses Jahr, Letztes Jahr, 12 Monate, Alles oder Von/Bis): Rangliste nach Ø Holz mit bestem und schlechtestem Ergebnis und Abendsiegen, Ø je Bild pro Spieler (grün = Bester), Club-Rekord und – über mehrere Jahre – Jahresvergleich mit Ø und Highscore.</p><div class="tip">Eintragen können Schriftführer, Kassenwart und Admin, alle anderen sehen die Tabelle. Nach dem Abrechnen ändert nur noch der Admin. Alte Werte aus der Excel-Tabelle sind nicht übernommen.</div>`)}
   ${S('konto','🔑 Konto und Mitglieder',`<p>${AD} <b>Einladen:</b> Mehr › Konto &amp; Mitglieder › Spieler und Rolle wählen › „Einladen“ › „Einladung kopieren“ und per WhatsApp schicken. Der Code gilt 7 Tage und nur einmal.</p><p>${AL} <b>Beitreten:</b> App öffnen › Mehr › „Gemeinsam buchen (Club)“ › „Mit Einladung registrieren“ › Code, Name, E-Mail und Passwort.</p><p>${AD} Rollen und zugeordneten Spieler ändert der Admin in der Mitgliederliste; „Entfernen“ sperrt ein Konto sofort und löscht die Club-Daten auf dessen Handy. Es muss immer mindestens einen Admin geben.</p><p>${AD} Einladungen für Admin oder Kassenwart nur einzeln schicken, nicht in die Gruppe: Wer den Code hat, bekommt die Rolle. Unbenutzte Einladungen löschen.</p><p>${AL} <b>Datenschutz:</b> E-Mail-Adressen sieht nur der Admin. <b>Abmelden</b> löscht alle Club-Daten vom Handy – wichtig vor dem Weitergeben oder Verkaufen. Es geht nur mit Internet, damit keine Buchung verloren geht.</p>`)}
   ${S('faq','❓ Häufige Fragen',`<p><b>Neue Version installieren?</b> App ganz schließen und wieder öffnen, notfalls zweimal. Die Version steht unten unter <b>Mehr</b>.</p><p><b>Kein Netz in der Kegelbahn?</b> Weiterbuchen. Oben rechts steht „offline · n wartet“, abgeglichen wird automatisch.</p><p><b>„Buchungen werden noch geladen“?</b> Kurz warten, bis oben rechts der grüne Punkt steht, dann nochmal tippen. Bleibt es dabei: App schließen und mit Internet neu öffnen.</p><p><b>„Keine Berechtigung – Änderung wurde zurückgenommen“?</b> Das darf deine Rolle nicht – oder der Abend ist schon abgerechnet (Mitglieder buchen nur in den laufenden Abend).</p><p><b>Ein Spieler fehlt auf dem Abend-Bildschirm?</b> Er ist als entschuldigt oder unentschuldigt eingetragen. „Abwesende anzeigen“ holt ihn zurück; kommt er doch, über „✅ Anwesend“ auf „da“ setzen oder einfach für ihn buchen.</p><p><b>Einladung einlösen klappt nicht?</b> App ganz schließen, neu öffnen (lädt die neue Version) und nochmal versuchen. Abgelaufen oder benutzt? Neue Einladung beim Admin holen.</p><p><b>Neues Handy?</b> App installieren und unter Mehr › Konto mit E-Mail und Passwort anmelden. Passwort vergessen? Dort „Passwort vergessen“.</p><p><b>Sicherung?</b> Mehr › Abend &amp; Datensicherung › „Sicherung herunterladen“ – am besten einmal im Monat.</p>`)}
   <div class="row"><button class="pri" data-a="back">Zurück</button></div></div>`;
@@ -1332,6 +1464,8 @@ document.addEventListener('change',e=>{
   else if((f==='evn'||f==='evd')&&can.evs()){const eid=curId(),ev=mem['evs/'+eid];if(!ev)return;const k=f==='evn'?'name':'date';const val=t.value.trim();if(k==='date'&&!val)return;if(val!==ev[k])put('evs/'+eid,{...ev,[k]:val})}
   else if(f==='pbd'&&can.evs()){const p=mem['players/'+id];if(p&&t.value!==(p.bd||''))put('players/'+id,{...p,bd:t.value})}
   else if(f==='pts'){const v2=String(t.value).trim(),n=parseInt(v2,10);evPatch(t.dataset.e,E=>{const pts={...(E.pts||{})};if(v2===''||isNaN(n))delete pts[id];else pts[id]=n;return{...E,pts}})}
+  else if(f==='bev'){v={...v,e:t.value};t.blur();render()}
+  else if(f==='brf'||f==='brt'){const r=bR||bRange('y'),x=t.value;bR={f:f==='brf'?(x||'2000-01-01'):(r.k==='all'?'2000-01-01':r.f),t:f==='brt'?(x||'2099-12-31'):(r.k==='all'?'2099-12-31':r.t),k:'c'};t.blur();render()}
   else if(f==='win'){evPatch(t.dataset.e,E=>({...E,win:t.value}))}
   else if(f==='evnote'){evPatch(t.dataset.e,E=>({...E,note:t.value}))}
   else if(f==='cfg'&&can.kasse()){const C=cfg();put('cfg/club',{...C,[t.dataset.k]:t.value.trim()})}
@@ -1343,6 +1477,16 @@ document.addEventListener('change',e=>{
     if(k==='role'&&m.role==='admin'&&t.value!=='admin'&&members().filter(x=>x.role==='admin').length<2){t.value='admin';toast('Es muss mindestens einen Admin geben.');return}
     if(m[k]!==t.value){const {id:_,...r}=m;put('members/'+id,{...r,[k]:t.value})}}
 });
+
+document.addEventListener('input',e=>{
+  const t=e.target;if(t.dataset.f!=='bv')return;
+  const i=+t.dataset.i,mx=BILD[i][1],d=String(t.value).replace(/\D/g,'').slice(-1);
+  if(d!==''&&+d>mx){t.value='';t.classList.add('err');toast('Bei „'+BILD[i][0]+'“ höchstens '+mx+' Holz.');return}
+  t.value=d;t.classList.remove('err');
+  bSet(t.dataset.e,t.dataset.id,i,d===''?null:+d);bDom(t.closest('table'));
+  if(d!==''){const nx=bNext(t);if(nx){nx.focus();nx.select()}}
+});
+document.addEventListener('focusin',e=>{const t=e.target;if(t.dataset&&t.dataset.f==='bv')setTimeout(()=>{if(document.activeElement===t)t.select()},0)});
 
 /* ---------- Sicherung einspielen ---------- */
 $('#restore').addEventListener('change',async e=>{
