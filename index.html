@@ -195,7 +195,7 @@ const ROLES={admin:'Admin',kasse:'Kassenwart',schrift:'Schriftführer',mitglied:
 const UNDO_MS=5000;
 
 /* ---------- Speicher: sofort lokal, im Club zusätzlich per Firebase ---------- */
-const APP_VERSION='1.6.3';
+const APP_VERSION='1.6.4';
 const LS='kegelabend.v1';
 let mem={},storeOk=true,dev='',club='',pend={},uid='',acct=false;
 try{const o=JSON.parse(localStorage.getItem(LS)||'{}');mem=o.mem||{};dev=o.dev||'';club=o.club||'';pend=o.pend||{};uid=o.uid||'';acct=!!o.acct}catch(e){storeOk=false}
@@ -255,7 +255,8 @@ function flush(p){
 }
 function watch(c){
   if(!fs||subs[c])return;
-  const un=fb.onSnapshot(fb.collection(fdb,fsPath(c)),s=>{
+  const un=fb.onSnapshot(fb.collection(fdb,fsPath(c)),{includeMetadataChanges:true},s=>{
+    if(loadedC[c]&&!s.docChanges().length)return;   // nur Metadaten geändert, schon geladen
     if(!s.metadata.fromCache){for(const p of kids(c))if(!pend[p])delete mem[p];loadedC[c]=1}
     for(const ch of s.docChanges())if(ch.type==='removed'){const p=c+'/'+ch.doc.id;if(!pend[p])delete mem[p]}
     for(const d of s.docs){const p=c+'/'+d.id;if(!pend[p]){const x={...d.data()};delete x.ts;mem[p]=x}}

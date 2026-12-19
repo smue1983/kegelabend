@@ -1,5 +1,9 @@
 # Änderungen
 
+## 1.6.4 – 2026-12-19
+
+- Fehler behoben: Nach einem Neustart der App blieb „Abend abrechnen“ (und „Abend löschen“) bei „Buchungen werden noch geladen – bitte gleich nochmal“ hängen. Lagen die Buchungen schon auf dem Handy und hatte sich nichts geändert, kam die Bestätigung vom Server nie bei der App an. Die App wertet die Bestätigung jetzt auch ohne Änderungen aus.
+
 ## 1.6.3 – 2026-12-19
 
 - **Wirtsrechnung beim Abrechnen (optional):** In der Abendübersicht steht über „Abend abrechnen“ das Feld „An den Wirt bezahlt, inkl. Trinkgeld“. Ein Betrag wird als Ausgabe „Wirtsrechnung …“ ins Kassenbuch gebucht und senkt den Kassenstand. Bleibt das Feld leer, trägt der Kassenwart die Ausgabe wie bisher selbst ein. Beim erneuten Abrechnen steht der Betrag schon im Feld; Löschen des Abends nimmt auch diese Ausgabe heraus.
