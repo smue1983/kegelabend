@@ -1,5 +1,10 @@
 # Änderungen
 
+## 1.8.2 – 2026-12-19
+
+- **Foto-Import warnt bei ähnlichen Namen:** Ähnelt ein eingelesener Eintrag einem vorhandenen derselben Kategorie (z. B. „Pils 0,3 l“ ~ „Pils“, „Cola“ ~ „Coca Cola“, Tippfehler wie „Schnitzl“), zeigt die Vorschau einen gelben Hinweis mit „Ja, … aktualisieren“ (übernimmt den vorhandenen Namen, ändert nur den Preis) oder „Nein, neu anlegen“. Über dem Übernehmen-Knopf steht, wie viele Hinweise noch offen sind.
+- **Anleitung auf aktuellem Stand:** neuer Abschnitt „⚠️ Strafen“ (Strafen-Seite, Mehrfachauswahl, Alle/Keiner), Ablauf eines Abends im Überblick, Foto-Import mit Abgleich und ähnlichen Namen, Rechte der Mitglieder, neue häufige Fragen (Spieler fehlt auf dem Abend-Bildschirm, Einladung klappt nicht, Buchung in abgerechneten Abend).
+
 ## 1.8.1 – 2026-12-19
 
 - **Strafen für mehrere auf einmal:** Auf der Strafen-Seite werden Namen jetzt an- und abgewählt (✓, blau), mit den Knöpfen „Alle“ und „Keiner“. Darunter die Strafe antippen – jeder Gewählte bekommt eine; der Preis zeigt „2× = …“. Ein „Rückgängig“ nimmt die Strafe für alle Gewählten zurück. Auch „Andere Strafe / Betrag …“ gilt für alle Gewählten.
