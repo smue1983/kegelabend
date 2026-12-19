@@ -1,5 +1,12 @@
 # Änderungen
 
+## 1.9.2 – 2026-12-19
+
+- **5 € Pauschale je Kegelabend für alle Mitglieder:** Beim Abrechnen bekommt jedes aktive Mitglied die Pauschale (Betrag aus den Club-Einstellungen), ob da oder entschuldigt – bisher nur die entschuldigt Fehlenden. Kassenbuch-Text „Pauschale Kegelabend …“ bzw. „… (entschuldigt)“.
+- **Keine Doppelbuchung:** Wer unentschuldigt fehlt, zahlt nur den höheren Betrag (z. B. 20 €), nicht 20 € + 5 €. Die 20 € stehen schon als Strafe im Abend, die Pauschale entfällt dann. Erneutes Abrechnen ersetzt die Pauschale je Abend und Mitglied, statt sie ein zweites Mal zu buchen.
+- Club-Einstellungen umbenannt: „Pauschale je Kegelabend“ und „Unentschuldigt gefehlt (statt der Pauschale, nicht zusätzlich)“. Vorschau unter dem Abrechnen-Knopf zeigt, wie viele Mitglieder die Pauschale bekommen und wer unentschuldigt fehlt.
+- Anleitung angepasst.
+
 ## 1.9.1 – 2026-12-19
 
 - **Unentschuldigt = Strafe sofort gebucht:** Wird jemand bei der Anwesenheit als „unentschuldigt“ eingetragen, bucht die App sofort die Strafe „Unentschuldigt gefehlt“ (Betrag aus den Club-Einstellungen, z. B. 20 €) in den Abend – mit Hinweis unten am Bildschirm. Sie erscheint auf der Strafen-Seite, in der Abendübersicht und in der WhatsApp-Zusammenfassung. Zurück auf „da“ oder „entschuldigt“ entfernt sie wieder; bucht die Person doch noch etwas, zählt sie nicht. Beim Abrechnen wird sie nicht doppelt berechnet. „Entschuldigt“ wird weiterhin erst beim Abrechnen gebucht.
