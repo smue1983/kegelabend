@@ -1,5 +1,11 @@
 # Änderungen
 
+## 1.17.0 – 2026-12-19
+
+- **Getränke, Essen und Strafen nach Häufigkeit sortiert:** Beim Buchen, auf der Strafen-Seite und bei der Runde steht vorne, was am häufigsten gebucht wird – gezählt über alle abgerechneten Abende plus den laufenden Abend. Damit beim schnellen Tippen nichts verrutscht, bleibt die Reihenfolge stehen, solange die Seite offen ist; neu sortiert wird beim nächsten Öffnen. Gleich häufige Artikel behalten die Reihenfolge der Preisliste, die Preisliste selbst bleibt unverändert.
+- Beim Abrechnen merkt sich jeder Artikel, wie oft er an diesem Abend gebucht wurde (erneutes Abrechnen ersetzt die Zahl, zählt nicht doppelt). Die Zählung beginnt mit dieser Version; frühere Abende zählen nicht mit.
+- Preis-Foto-Import behält die gezählte Häufigkeit beim Aktualisieren eines Preises.
+
 ## 1.16.0 – 2026-12-19
 
 - **Bilderkegeln: Anwesende aus der Wertung nehmen.** Unter „↕ Reihenfolge & Teilnehmer“ (vorher „Reihenfolge wie an der Tafel“) nimmt ✕ einen Spieler für diesen Abend aus der Wertung: Er fehlt in Tabelle, Zahlenfeld, Tafel-Foto-Zuordnung, Abendsieger, „Endergebnisse als Punkte“ und Auswertung. Schon eingetragene Werte bleiben gespeichert und zählen wieder nach „＋ Wieder werten“. Unter der Tabelle steht, wer nicht gewertet wird. Anwesenheit und Pauschale bleiben unberührt.
