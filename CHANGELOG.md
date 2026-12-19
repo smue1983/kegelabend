@@ -1,5 +1,13 @@
 # Änderungen
 
+## 1.13.0 – 2026-12-19
+
+- **Tafel-Foto: Namen und Kürzel richtig zuordnen.** Die Reihenfolge der Namen an der Tafel spielt keine Rolle mehr. Claude schreibt die Namen jetzt genau so ab, wie sie an der Tafel stehen (der Auftrag enthält keine Spielerliste mehr), und die App ordnet sie selbst zu – auch Kürzel: Initialen („SM“ = Sven Martin) und Wortanfänge („Smü“ = Sascha Müller, „ABlo“ = Andreas Block), Umlaute auch als „ue“.
+- **Rückfrage bei Unklarheit:** Passt ein Name zu mehreren Spielern oder zu keinem, fragt die App „❓ Wer ist „SM“?“ mit den passenden Spielern zum Antippen (oder „Nicht übernehmen“). Übernehmen geht erst, wenn alle Namen geklärt sind.
+- **Kürzel lernen:** Zugeordnete Tafel-Kürzel merkt sich die App beim Spieler und erkennt sie beim nächsten Mal sofort.
+- **Spieler:** neue Felder „Voller Name“ und „Kürzel an der Tafel“ unter Mehr › Spieler.
+- **Anleitung überarbeitet:** Tafel-Foto mit Namenszuordnung, Spieler-Einrichtung, PayPal-Link in den Club-Einstellungen, PayPal in der Kasse, neue FAQ-Einträge.
+
 ## 1.12.0 – 2026-12-19
 
 - **Mit PayPal zahlen:** Neues Feld „PayPal-Link des Clubs“ in den Club-Einstellungen (Pool-Link `paypal.com/pool/…` oder `paypal.me/…`; andere Adressen werden abgelehnt). Nach dem Abrechnen zeigt die Abendübersicht bei jedem Mitglied einen Knopf „Betrag › PayPal“ mit dem Betrag des Abends laut Kassenbuch (inklusive Pauschale). Bei PayPal.Me ist der Betrag schon eingetragen, beim Pool gibt man ihn selbst ein. Das eigene Mitglied steht oben und ist hervorgehoben; wer ausgeglichen ist, sieht „✓ ausgeglichen“. Den Zahlungseingang trägt der Kassenwart wie bisher in der Kasse ein.
