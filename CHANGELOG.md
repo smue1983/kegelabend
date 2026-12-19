@@ -1,5 +1,10 @@
 # Änderungen
 
+## 1.15.0 – 2026-12-19
+
+- **Bilder auf dem Tablet ohne viel Scrollen:** Die Kopfzeile mit den Bildnamen bleibt beim Runterscrollen oben stehen (wenn die Tabelle in die Breite passt, z. B. Tablet quer und hoch). Auf breiten Bildschirmen stehen die Bildnamen waagerecht statt senkrecht (Kopfzeile 40 statt 125 Pixel hoch), im Querformat sind die Zeilen flacher, und das Zahlenfeld zeigt 0–18 in einer Reihe. Auf einem Tablet quer passen so 12 Spieler neben das offene Zahlenfeld (vorher 8).
+- Abstand unter der Tabelle richtet sich nach der tatsächlichen Höhe des Zahlenfelds.
+
 ## 1.14.3 – 2026-12-19
 
 - Reiter unten neu sortiert: Abend, Bilder, Kasse, Statistik, Mehr.

@@ -160,7 +160,25 @@ textarea{width:100%;min-height:160px;font:14px/1.4 monospace;border-radius:12px;
 .bkeys button[aria-pressed=true]{background:var(--wal);color:#fff}
 .bact{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:6px}
 .bact button{min-height:44px;padding:0 6px;font-size:15px}
-body.padon main{padding-bottom:calc(400px + env(safe-area-inset-bottom))}
+body.padon main{padding-bottom:calc(var(--padh,330px) + var(--navh,70px) + 16px + env(safe-area-inset-bottom))}
+/* Passt die Tabelle in die Breite, bleibt die Kopfzeile mit den Bildnamen beim Scrollen oben stehen */
+#bscr.fits{overflow:visible}
+#bscr.fits thead th{position:sticky;top:var(--hh,60px);z-index:2;background:var(--card);box-shadow:0 1px 0 var(--line)}
+#bscr.fits thead th:first-child{z-index:3}
+@media (min-width:1000px){
+  .bt th.bn{max-width:78px;min-width:44px;font-size:12.5px;padding:6px 3px}
+  .bt th.bn span{writing-mode:horizontal-tb;transform:none;white-space:normal;overflow-wrap:anywhere;hyphens:auto}
+  .bt .bc{width:46px}
+  .bpad>*{max-width:1240px}
+  .bkeys{grid-template-columns:repeat(auto-fill,minmax(44px,1fr))}
+}
+@media (orientation:landscape) and (max-height:900px){
+  .bt th,.bt td{padding:1px 3px}
+  .bt .bc{min-height:34px;font-size:18px}
+  .bkeys button{min-height:40px}
+  .bact button{min-height:40px}
+  .bpad{padding:6px 10px 8px}
+}
 .bt .ze{font-weight:800;color:var(--wal);background:var(--soft);min-width:38px}
 .bt .ee{font-weight:800;font-size:18px;min-width:42px}
 .bt tfoot td{font-size:13px;font-weight:700;color:var(--mut)}
@@ -265,7 +283,7 @@ const ROLES={admin:'Admin',kasse:'Kassenwart',schrift:'Schriftführer',mitglied:
 const UNDO_MS=5000;
 
 /* ---------- Speicher: sofort lokal, im Club zusätzlich per Firebase ---------- */
-const APP_VERSION='1.14.3';
+const APP_VERSION='1.15.0';
 // ?beta=… aus Links der Beta-Zeit stillschweigend entfernen
 try{const q=new URLSearchParams(location.search);if(q.has('beta')){localStorage.removeItem('kegelabend.beta');history.replaceState(null,'',location.pathname)}}catch(e){}
 const LS='kegelabend.v1';
@@ -944,8 +962,10 @@ function render(){
   if(focusId){const f=document.getElementById(focusId);focusId='';f&&f.focus()}
   setSync();fitGrids();
   const bs=$('#bscr');document.body.classList.toggle('padon',!!$('.bpad'));
-  if(bs){bs.scrollLeft=bScroll;bs.onscroll=()=>{bScroll=bs.scrollLeft};const c=bs.querySelector('.bc[aria-pressed=true]');if(c){const r=c.getBoundingClientRect(),R2=bs.getBoundingClientRect(),fc=bs.querySelector('td:first-child');const lw=fc?fc.offsetWidth:0;if(r.left<R2.left+lw)bs.scrollLeft-=R2.left+lw-r.left+8;else if(r.right>R2.right)bs.scrollLeft+=r.right-R2.right+8;bScroll=bs.scrollLeft;
-    const pad=$('.bpad'),nav=$('#nav').offsetHeight;if(pad)pad.style.bottom=nav+'px';const ph=pad?pad.offsetHeight:0;if(r.bottom>innerHeight-ph-nav-8)scrollBy(0,r.bottom-(innerHeight-ph-nav-8));else if(r.top<80)scrollBy(0,r.top-80)}}
+  if(bs){bs.classList.toggle('fits',bs.scrollWidth<=bs.clientWidth+1);document.body.style.setProperty('--hh',$('header').offsetHeight+'px');
+    {const pd=$('.bpad');if(pd)document.body.style.setProperty('--padh',pd.offsetHeight+'px');document.body.style.setProperty('--navh',$('#nav').offsetHeight+'px')}
+    bs.scrollLeft=bScroll;bs.onscroll=()=>{bScroll=bs.scrollLeft};const c=bs.querySelector('.bc[aria-pressed=true]');if(c){const r=c.getBoundingClientRect(),R2=bs.getBoundingClientRect(),fc=bs.querySelector('td:first-child');const lw=fc?fc.offsetWidth:0;if(r.left<R2.left+lw)bs.scrollLeft-=R2.left+lw-r.left+8;else if(r.right>R2.right)bs.scrollLeft+=r.right-R2.right+8;bScroll=bs.scrollLeft;
+    const pad=$('.bpad'),nav=$('#nav').offsetHeight;if(pad)pad.style.bottom=nav+'px';const ph=pad?pad.offsetHeight:0;if(r.bottom>innerHeight-ph-nav-8)scrollBy(0,r.bottom-(innerHeight-ph-nav-8));else{const th=$('header').offsetHeight+(bs.classList.contains('fits')?bs.querySelector('thead').offsetHeight:0)+8;if(r.top<th)scrollBy(0,r.top-th)}}}
 }
 // Kacheln an den freien Platz anpassen: Spaltenzahl, Kachelhöhe und Schrift je nach Bildschirm
 function fitGrids(){
@@ -981,7 +1001,7 @@ function applyGrid(g,best){
   g.classList.add('fitted');if(big)g.classList.add('big');
   g.style.gridTemplateColumns=`repeat(${best.c},minmax(0,1fr))`;g.style.gridAutoRows=Math.floor(best.h)+'px';g.style.setProperty('--fs',fs+'px');
 }
-let fitT=0;addEventListener('resize',()=>{clearTimeout(fitT);fitT=setTimeout(fitGrids,120)});
+let fitT=0;addEventListener('resize',()=>{clearTimeout(fitT);fitT=setTimeout(()=>{fitGrids();const bs=$('#bscr');if(bs){bs.classList.toggle('fits',bs.scrollWidth<=bs.clientWidth+1);document.body.style.setProperty('--hh',$('header').offsetHeight+'px')}},120)});
 const NAVOF={imp:'mehr',kasse:'kasse',fm:'kasse',fadd:'kasse',termine:'mehr',dadd:'mehr',stat:'stat',bild:'bild',bimp:'bild',mehr:'mehr',set:'mehr',help:'mehr',polls:'mehr',cfg:'mehr',hist:'mehr'};
 let focusId='',armed={};
 const armKey=b=>[b.dataset.a,b.dataset.id||'',b.dataset.e||''].join('|');

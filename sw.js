@@ -1,5 +1,5 @@
 // Offline-Cache. Bei jeder neuen Version VERSION erhöhen (gleich wie APP_VERSION in index.html).
-const VERSION='1.14.3';
+const VERSION='1.15.0';
 const CACHE = 'kegelabend-' + VERSION;
 const FILES = ['./', 'index.html', 'firebase-config.js', 'vendor/firebase.js', 'manifest.webmanifest',
   'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png'];
