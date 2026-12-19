@@ -24,7 +24,7 @@ header small{display:block;font-weight:400;font-size:13px;opacity:.8}
 #sync{font-size:13px;display:flex;align-items:center;gap:6px;white-space:nowrap;opacity:.9}
 #sync i{width:10px;height:10px;border-radius:50%;background:#9a8;display:inline-block}
 #sync.ok span{display:none}
-main{max-width:900px;margin:0 auto;padding:16px 12px calc(110px + env(safe-area-inset-bottom))}
+main{max-width:1100px;margin:0 auto;padding:16px 12px calc(88px + env(safe-area-inset-bottom))}
 nav#nav{position:fixed;left:0;right:0;bottom:0;z-index:6;background:var(--card);border-top:1px solid var(--line);box-shadow:0 -2px 12px #1b24340f;display:grid;grid-template-columns:repeat(5,1fr);gap:2px;padding:6px 4px calc(6px + env(safe-area-inset-bottom))}
 nav#nav button{background:transparent;color:var(--mut);min-height:58px;font-size:12px;font-weight:600;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;border-radius:14px}
 nav#nav button span{font-size:22px;line-height:1}
@@ -177,6 +177,17 @@ label.f{display:block;font-size:14px;color:var(--mut);margin:12px 0 4px}
 .hlp .who{margin-top:10px}
 textarea.n{font:inherit;font-size:16px;min-height:90px}
 @media(max-width:600px){h2{font-size:24px}.it{min-height:72px;padding:8px 10px}.it b{font-size:16px;padding-right:22px}.tile{min-height:104px;font-size:21px}.form,.li{grid-template-columns:minmax(0,1fr) 90px auto}th,td{padding:10px 5px;font-size:14px}}
+/* Adaptives Raster: füllt den freien Platz (Tablet, großes Handy), sonst normales Raster mit Scrollen */
+.grid.fitted{gap:10px}
+.grid.fitted .pl,.grid.fitted .it{min-height:0;overflow:hidden}
+.grid.fitted .pl{justify-content:center;gap:calc(var(--fs)*.35);padding:8px 12px}
+.grid.fitted .pl b{font-size:var(--fs)}
+.grid.fitted .pl .amt{font-size:max(13px,calc(var(--fs)*.78))}
+.grid.fitted .pl b small{font-size:calc(var(--fs)*.6)}
+.grid.fitted .it b{font-size:var(--fs)}
+.grid.fitted .it span{font-size:calc(var(--fs)*.8)}
+.grid.fitted.big .pl .av{display:grid;width:calc(var(--fs)*1.9);height:calc(var(--fs)*1.9);font-size:calc(var(--fs)*.8);flex:none}
+.grid.fitted.big .pl .tp{display:flex;gap:12px}
 @media(prefers-reduced-motion:reduce){#toast{transition:none}}
 </style>
 </head>
@@ -206,7 +217,7 @@ const ROLES={admin:'Admin',kasse:'Kassenwart',schrift:'Schriftführer',mitglied:
 const UNDO_MS=5000;
 
 /* ---------- Speicher: sofort lokal, im Club zusätzlich per Firebase ---------- */
-const APP_VERSION='1.8.2';
+const APP_VERSION='1.9.0';
 const LS='kegelabend.v1';
 let mem={},storeOk=true,dev='',club='',pend={},uid='',acct=false;
 try{const o=JSON.parse(localStorage.getItem(LS)||'{}');mem=o.mem||{};dev=o.dev||'';club=o.club||'';pend=o.pend||{};uid=o.uid||'';acct=!!o.acct}catch(e){storeOk=false}
@@ -618,8 +629,33 @@ function render(){
   $('#nav').innerHTML=[['home','🎳','Abend'],['kasse','💶','Kasse'],['termine','📅','Termine'],['stat','📊','Statistik'],['mehr','☰','Mehr']].map(([k,i,l])=>`<button data-a="nav" data-v="${k}"${cur===k?' aria-current="page"':''}><span aria-hidden="true">${i}</span>${l}</button>`).join('');
   if(armed.k&&armed.until>Date.now()){const x=[...document.querySelectorAll('#app [data-confirm]')].find(e=>armKey(e)===armed.k);x&&arm(x)}
   if(focusId){const f=document.getElementById(focusId);focusId='';f&&f.focus()}
-  setSync();
+  setSync();fitGrids();
 }
+// Kacheln an den freien Platz anpassen: Spaltenzahl, Kachelhöhe und Schrift je nach Bildschirm
+function fitGrids(){
+  const gs=[...document.querySelectorAll('#app .grid.fit')];
+  for(const g of gs){g.classList.remove('fitted','big');g.style.gridTemplateColumns='';g.style.gridAutoRows='';g.style.removeProperty('--fs')}
+  if(gs.length!==1)return;
+  const g=gs[0],n=g.children.length,main=$('#app');if(!n||!g.clientWidth)return;
+  // freie Höhe = jetzige Rasterhöhe + was unten am Bildschirm noch frei ist (Abstand für die Leiste unten ist schon eingerechnet)
+  const avail=g.offsetHeight+innerHeight-(main.getBoundingClientRect().bottom+scrollY)-4,W=g.clientWidth,gap=10;
+  let best=null;const isIt=!!g.querySelector('.it');   // Artikel: flacher als Spielerkacheln
+  for(let c=1;c<=8;c++){
+    const r=Math.ceil(n/c),w=(W-gap*(c-1))/c,h=(avail-gap*(r-1))/r;
+    if(w<100||h<48)continue;
+    if(w>(isIt?300:420)&&(W-gap*c)/(c+1)>=110)continue;   // nicht unnötig breit: lieber mehr Spalten
+    const hh=Math.min(h,isIt?Math.min(w*.5,150):Math.min(w*.8,260)),q=w/hh,score=w*hh*Math.min(1,2.2/q)*Math.min(1,q/1.2)*n/(r*c);   // große Kacheln, Seitenverhältnis 1,2–2,2 : 1, wenig leere Plätze
+    if(!best||score>best.s)best={c,w,h:hh,s:score};
+  }
+  if(!best)return;                    // passt nicht ohne Scrollen: normales Raster
+  // Schrift: nach Kachelhöhe und nach dem längsten Namen, damit nichts abgeschnitten wird; Kreis nur, wenn genug Platz bleibt
+  const L=Math.max(4,...[...g.querySelectorAll('.pl b,.it b')].map(b=>((b.childNodes[0]||{}).textContent||'').trim().length));
+  const fsFor=av=>Math.min(best.h*.21,(best.w-30)/(L*.62+(av?2.6:0)),36);
+  let big=best.h>=110&&fsFor(true)>=22&&g.querySelector('.pl .av'),fs=Math.round(Math.max(15,fsFor(big)));
+  g.classList.add('fitted');if(big)g.classList.add('big');
+  g.style.gridTemplateColumns=`repeat(${best.c},minmax(0,1fr))`;g.style.gridAutoRows=Math.floor(best.h)+'px';g.style.setProperty('--fs',fs+'px');
+}
+let fitT=0;addEventListener('resize',()=>{clearTimeout(fitT);fitT=setTimeout(fitGrids,120)});
 const NAVOF={imp:'mehr',kasse:'kasse',fm:'kasse',fadd:'kasse',termine:'termine',dadd:'termine',stat:'stat',mehr:'mehr',set:'mehr',help:'mehr',polls:'mehr',cfg:'mehr',hist:'mehr'};
 let focusId='',armed={};
 const armKey=b=>[b.dataset.a,b.dataset.id||'',b.dataset.e||''].join('|');
@@ -655,7 +691,7 @@ home(eid,ev,T){
   // Abwesende (entschuldigt/unentschuldigt) ausblenden, offene gestrichelt; das eigene Feld bleibt immer sichtbar
   const st=p=>attOf(ev,p.id,S),abs=order.filter(p=>p.id!==me&&(st(p)==='e'||st(p)==='u')),vis=absOpen?order:order.filter(p=>!abs.includes(p)),op=openAtt(ev,S),attEd=can.evs()||can.kasse();
   const cmp=vis.length+guests.length>6?' cmp':'';
-  const body=ps.length||guests.length?`<div class="grid${cmp}">${vis.map(p=>tile(p.id,p.name,(p.id===me?' me':'')+(st(p)===''?' op':abs.includes(p)?' ab':''))).join('')}${guests.map(g=>tile(g.id,g.name,' gst')).join('')}</div>`
+  const body=ps.length||guests.length?`<div class="grid fit${cmp}">${vis.map(p=>tile(p.id,p.name,(p.id===me?' me':'')+(st(p)===''?' op':abs.includes(p)?' ab':''))).join('')}${guests.map(g=>tile(g.id,g.name,' gst')).join('')}</div>`
    :`<div class="empty"><p>Noch keine Spieler angelegt.</p>${can.evs()?'<button class="pri" data-a="go" data-v="set" data-t="players">Spieler anlegen</button>':''}</div>`;
   return `${bd.length?`<div class="card">🎂 Geburtstag seit dem letzten Abend: <b>${bd.map(p=>esc(p.name)).join(', ')}</b></div>`:''}
   ${op.length&&attEd?`<div class="card attban"><div><b>Anwesenheit: ${op.length} offen</b><br><small class="note">${op.length===ps.length?'Erster Schritt des Abends':'Gestrichelt = noch nicht eingetragen'}</small></div><button class="pri" data-a="go" data-v="att">Eintragen</button></div>`:''}
@@ -680,7 +716,7 @@ str(eid,ev,T){
   const cmp=all.length>6?' cmp':'',en=entries(eid).filter(e=>e.c==='s'),items=menu('s'),nS=sel.length;
   const tile=x=>{const r=S[x.id]||{},k=r.sn||0,on=sel.includes(x.id);return `<button class="pl sel${x.c}" data-a="ssel" data-id="${esc(x.id)}" aria-pressed="${on}"${can.bookFor(x.id)?'':' disabled'}><span class="tp"><span class="av" aria-hidden="true" style="background:var(--red)">${on?'✓':esc(ini(x.n))}</span><b>${on&&cmp?'✓ ':''}${esc(x.n)}${x.id===me?' <small>(ich)</small>':''}</b></span><span class="amt${k?'':' z'}">${k?k+'× · ':''}${eur(r.s||0)}</span></button>`};
   return `<h2 class="${cmp.trim()}">1. Wer bekommt eine Strafe? <small class="note">(${nS} gewählt)</small></h2>
-  ${all.length?`<div class="grid${cmp}">${all.map(tile).join('')}</div>`:'<div class="empty">Noch keine Spieler angelegt.</div>'}
+  ${all.length?`<div class="grid fit${cmp}">${all.map(tile).join('')}</div>`:'<div class="empty">Noch keine Spieler angelegt.</div>'}
   ${can.evs()?`<div class="row"><button class="sec" data-a="sall">Alle</button><button class="sec" data-a="snone"${nS?'':' disabled'}>Keiner</button></div>`:'<p class="note">Du kannst nur dir selbst eine Strafe eintragen. Für andere trägt der Schriftführer ein.</p>'}
   ${abs.length?`<div class="row" style="margin-top:8px"><button class="sec" data-a="abstog" aria-pressed="${absOpen}">${absOpen?'Abwesende ausblenden':'Abwesende anzeigen ('+abs.length+')'}</button></div>`:''}
   <h3>2. Strafe antippen${nS>1?' – jeder Gewählte bekommt eine':''}</h3>
@@ -713,7 +749,7 @@ pick(eid,ev,T){
   const items=menu(c);
   const cnt0=m=>en.filter(e=>e.n===m.n&&e.c===c).length;
   const cnt=cnt0;
-  return `${whoBar(pid,en,CAT[c].l)}${items.length?`<div class="grid">${items.map(m=>{const k=cnt(m);return `<button class="it" style="--cc:${CC[c]}" data-a="add" data-id="${esc(m.id)}"><b>${esc(m.n)}</b><span>${eur(m.p)}</span>${k?`<em>${k}×</em>`:''}</button>`}).join('')}</div>`
+  return `${whoBar(pid,en,CAT[c].l)}${items.length?`<div class="grid fit">${items.map(m=>{const k=cnt(m);return `<button class="it" style="--cc:${CC[c]}" data-a="add" data-id="${esc(m.id)}"><b>${esc(m.n)}</b><span>${eur(m.p)}</span>${k?`<em>${k}×</em>`:''}</button>`}).join('')}</div>`
     :`<div class="empty"><p>Noch keine ${CAT[c].pl} in der Preisliste.</p>${can.menu()?`<button class="sec" data-a="go" data-v="set" data-t="menu" data-c="${c}">Preisliste öffnen</button> <button class="sec" data-a="go" data-v="imp">📷 Per Foto einlesen</button>`:''}</div>`}
   ${extra?`<h3>${c==='s'?'Andere Strafe':'Freier Eintrag'}</h3><div class="form"><input id="xn" placeholder="Bezeichnung" value="${c==='s'?'Strafe':''}"><input id="xp" inputmode="decimal" placeholder="Betrag €"><button class="pri" data-a="addx">Buchen</button></div>`
     :`<div class="row"><button class="sec" data-a="extra">${c==='s'?'Andere Strafe / Betrag …':'Anderer Artikel / Betrag …'}</button></div>`}
@@ -1014,7 +1050,7 @@ help(eid,ev,T){
   ${S('rechte','👥 Rollen und Rechte',`<ul><li><b>Mitglied:</b> bucht für sich selbst (Getränke, Essen, Strafen) und kann eine eigene Buchung kurz danach mit „Rückgängig“ zurücknehmen, sagt Termine zu oder ab, stimmt ab, sieht seinen Kassenstand und alles andere nur lesend.</li><li><b>Schriftführer:</b> startet Abende, bucht und korrigiert für alle, trägt Gäste, Anwesenheit und Punkte ein, pflegt Spieler, Termine und Umfragen.</li><li><b>Kassenwart:</b> pflegt die Preisliste, trägt Anwesenheit ein, rechnet Abende ab und führt die Kasse (Zahlungen, Beiträge, Ausgaben).</li><li><b>Admin:</b> darf alles, lädt Mitglieder ein, vergibt Rollen und kann frühere Abende löschen.</li></ul><div class="tip">Deine Rolle steht unter <b>Mehr</b>. Die Datenbank prüft die Rechte selbst – was deine Rolle nicht darf, wird zurückgenommen.</div>`)}
   ${S('start','🚀 Einrichtung (einmalig)',`<ol><li>${SF} <b>Mehr › Spieler &amp; Geburtstage:</b> alle Namen (oder Spitznamen) anlegen, mit ↑↓ in Spielreihenfolge bringen. Geburtstag nur eintragen, wer einverstanden ist.</li><li>${KW} <b>Mehr › Preisliste &amp; Strafenkatalog:</b> Getränke, Essen und Strafen eintragen – von Hand oder per Foto (siehe „📷 Preise per Foto“).</li><li>${KW} <b>Mehr › Club-Einstellungen:</b> Clubname, Monatsbeitrag, Fehlstrafe entschuldigt und unentschuldigt, Anfangsbestand der Kasse und was beim Abrechnen ins Kassenbuch geht.</li><li>${AD} <b>Mehr › Konto &amp; Mitglieder:</b> Mitglieder mit Rolle einladen und jedem seinen Spieler zuordnen.</li></ol><div class="tip">Zahlt jeder Getränke und Essen selbst beim Wirt, in den Club-Einstellungen nur „Strafen“ ins Kassenbuch übernehmen.</div>`)}
   ${S('foto','📷 Preise per Foto einlesen',`<p style="margin:0 0 6px">${KW}</p><p>Die App liest Fotos nicht selbst – das macht die Claude-App, die App übernimmt das Ergebnis.</p><ol><li><b>Mehr › Preisliste › „📷 Preise per Foto einlesen“</b> › „Auftrag kopieren &amp; Claude öffnen“.</li><li>In Claude: Steht der Auftrag nicht schon im Feld, lange tippen › Einfügen. Foto der Speisekarte (oder des Strafenkatalogs) anhängen und senden. Mehrere Seiten gehen auch.</li><li>In Claudes Antwort beim grauen Kasten auf „Kopieren“ tippen, zurück in die App, „📋 Aus Zwischenablage einfügen“.</li><li>Liste prüfen: Name und Preis überschreiben, Kategorie antippen zum Wechseln (Getränk › Essen › Strafe), mit ✓ einzelne Einträge weglassen.</li><li>„… Einträge übernehmen“.</li></ol><p><b>Was schon in der Preisliste steht</b> (gleiche Kategorie, gleicher Name), bekommt den neuen Preis – die Vorschau zeigt „alt → neu“. Wer den alten Preis behalten will, tippt das ✓ der Zeile weg.</p><p><b>Ähnliche Namen</b> (z. B. „Pils 0,3 l“ und „Pils“, „Cola“ und „Coca Cola“, kleine Tippfehler) markiert die Vorschau gelb: „Ja, … aktualisieren“ übernimmt den vorhandenen Namen und ändert nur den Preis, „Nein, neu anlegen“ legt einen zusätzlichen Eintrag an. So entstehen keine doppelten Artikel.</p><div class="tip">Der Import löscht nichts: Was nicht auf dem Foto steht, bleibt. Neue Preise gelten nur für neue Buchungen, frühere Abende ändern sich nicht. Eine abgetippte Liste (eine Zeile pro Eintrag, Preis am Ende) geht genauso.</div>`)}
-  ${S('abend','🍺 Am Kegelabend buchen',`<ol><li>${SF} <b>Abend</b> › „Abend vom … starten“ (Name optional, z. B. Weihnachtskegeln).</li><li>${SF} Es folgt sofort <b>„Wer ist da?“</b>: pro Spieler da, entschuldigt oder unentschuldigt – oder „Alle übrigen auf da“. Dann „Weiter zum Buchen“.</li><li>${AL} Namen antippen › Getränk oder Essen › Artikel. Jeder Tipp ist genau eins; die Zahl auf der Kachel zeigt, wie oft schon gebucht.</li><li>${AL} Strafen gehen über den roten Knopf „⚠️ Strafen“ – siehe nächster Abschnitt.</li><li>Nicht in der Liste? „Anderer Artikel / Betrag …“.</li><li>„Fertig“ bringt dich zurück zu allen Spielern.</li></ol><p>Auf dem Abend-Bildschirm stehen nur die Anwesenden. Noch nicht Eingetragene sind rot gestrichelt; oben erinnert „Anwesenheit: … offen“. Abwesende holt „Abwesende anzeigen“ zurück. Wer bucht, gilt automatisch als da.</p><p>Ab 7 Spielern zeigt der Abend kompakte Kacheln in drei Spalten mit dem Betrag des Abends – bis etwa 15 Personen passt alles ohne Scrollen auf einen Bildschirm. Wer seit dem letzten Abend Geburtstag hatte, steht oben.</p><div class="tip">Vertippt? Unten erscheint 5 Sekunden lang „Rückgängig“. Später korrigiert der Schriftführer: Namen antippen › Übersicht › „−“.</div><p class="note">Mehrere Handys können gleichzeitig buchen. Ohne Netz merkt sich die App alles und gleicht später ab. Fällt die App ganz aus: auf Zettel weiter und später nachbuchen.</p>`)}
+  ${S('abend','🍺 Am Kegelabend buchen',`<ol><li>${SF} <b>Abend</b> › „Abend vom … starten“ (Name optional, z. B. Weihnachtskegeln).</li><li>${SF} Es folgt sofort <b>„Wer ist da?“</b>: pro Spieler da, entschuldigt oder unentschuldigt – oder „Alle übrigen auf da“. Dann „Weiter zum Buchen“.</li><li>${AL} Namen antippen › Getränk oder Essen › Artikel. Jeder Tipp ist genau eins; die Zahl auf der Kachel zeigt, wie oft schon gebucht.</li><li>${AL} Strafen gehen über den roten Knopf „⚠️ Strafen“ – siehe nächster Abschnitt.</li><li>Nicht in der Liste? „Anderer Artikel / Betrag …“.</li><li>„Fertig“ bringt dich zurück zu allen Spielern.</li></ol><p>Auf dem Abend-Bildschirm stehen nur die Anwesenden. Noch nicht Eingetragene sind rot gestrichelt; oben erinnert „Anwesenheit: … offen“. Abwesende holt „Abwesende anzeigen“ zurück. Wer bucht, gilt automatisch als da.</p><p>Die Kacheln passen sich dem Bildschirm an: Spaltenzahl, Größe und Schrift werden so gewählt, dass alle Spieler (und die Artikel) ohne Scrollen auf den Bildschirm passen – auf dem Handy kompakt, auf dem Tablet groß, auch beim Drehen. Lange Namen werden nicht abgeschnitten. Wer seit dem letzten Abend Geburtstag hatte, steht oben.</p><div class="tip">Vertippt? Unten erscheint 5 Sekunden lang „Rückgängig“. Später korrigiert der Schriftführer: Namen antippen › Übersicht › „−“.</div><p class="note">Mehrere Handys können gleichzeitig buchen. Ohne Netz merkt sich die App alles und gleicht später ab. Fällt die App ganz aus: auf Zettel weiter und später nachbuchen.</p>`)}
   ${S('strafen','⚠️ Strafen',`<p>${AL} Auf dem Abend-Bildschirm unter den Spielern: roter Knopf <b>„⚠️ Strafen“</b> (zeigt Anzahl und Summe des Abends). Er führt zur eigenen Strafen-Seite:</p><ol><li><b>Wer bekommt eine Strafe?</b> Einen oder mehrere Namen antippen – gewählte sind blau mit ✓. ${SF} „Alle“ wählt alle Anwesenden und Gäste, „Keiner“ hebt die Auswahl auf.</li><li><b>Strafe antippen</b> – jeder Gewählte bekommt eine; die Kachel zeigt z. B. „2× = 1,00 €“. Nicht im Katalog? „Andere Strafe / Betrag …“.</li><li>Die Auswahl bleibt stehen – so gehen mehrere Strafen hintereinander. „Fertig – zurück zum Abend“.</li></ol><p>Die Namenskacheln zeigen die Strafen des Abends pro Person, unten steht „Strafen heute“. Abwesende sind ausgeblendet („Abwesende anzeigen“).</p><div class="tip">Mitglieder sehen sich selbst schon gewählt und können nur sich eine Strafe eintragen. „Rückgängig“ (5 Sekunden) nimmt die Strafe für alle Gewählten zurück; später korrigiert der Schriftführer über Namen › Übersicht › „−“.</div>`)}
   ${S('runde','🍻 Runde und Gäste',`<p>${SF} <b>🍻 Runde:</b> alle antippen, die etwas bekommen (oder „Alle“), dann den Artikel – jeder Gewählte bekommt eins. „Rückgängig“ nimmt die ganze Runde zurück. Für Strafen an mehrere gibt es die Strafen-Seite.</p><p>${SF} <b>➕ Gast:</b> Knopf auf dem Abend-Bildschirm, Namen eingeben. Gäste haben einen gestrichelten Rahmen, kommen nicht ins Kassenbuch und bekommen keine Fehlstrafe; die Abendübersicht zeigt, was sie direkt zahlen.</p>`)}
   ${S('anw','🏆 Anwesenheit und Punkte',`<p style="margin:0 0 6px">${SKA}</p><p>Direkt nach dem Start („Wer ist da?“) und jederzeit über „✅ Anwesend“ auf dem Abend-Bildschirm:</p><ul><li>Wer etwas gebucht hat, ist automatisch <b>da</b>.</li><li>Für alle anderen wählen: <b>da</b>, <b>entschuldigt</b> oder <b>unentschuldigt</b>. „Alle übrigen auf da“ erledigt den Rest mit einem Tipp.</li><li>Punkte pro Person eintragen (eure Wertung, z. B. Holz). Tagessieger ist, wer die meisten hat – oder von Hand wählen.</li><li>Dazu eine Notiz zum Abend.</li></ul><div class="tip">Fehlstrafe: „entschuldigt“ und „unentschuldigt“ kosten die Beträge aus den Club-Einstellungen (z. B. 5 € und 20 €). Wer „da“ ist, zahlt nichts. Solange jemand offen ist, lässt sich der Abend nicht abrechnen.</div>`)}

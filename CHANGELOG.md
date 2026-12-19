@@ -1,5 +1,11 @@
 # Änderungen
 
+## 1.9.0 – 2026-12-19
+
+- **Adaptives Raster für Tablets und große Bildschirme:** Auf „Wer bestellt?“, der Strafen-Seite und bei der Artikelwahl (Getränke, Essen) wählt die App Spaltenzahl, Kachelgröße und Schrift passend zum freien Platz – alle Kacheln ohne Scrollen, auf dem Tablet groß (mit Namenskreis), auf dem Handy kompakt, neu berechnet beim Drehen. Die Schrift richtet sich auch nach dem längsten Namen, damit nichts abgeschnitten wird. Passt es nicht ohne Scrollen, bleibt das bisherige Raster.
+- Seite darf auf breiten Bildschirmen bis 1100 px breit werden (vorher 900 px); weniger Leerraum über der unteren Leiste.
+- Anleitung angepasst.
+
 ## 1.8.2 – 2026-12-19
 
 - **Foto-Import warnt bei ähnlichen Namen:** Ähnelt ein eingelesener Eintrag einem vorhandenen derselben Kategorie (z. B. „Pils 0,3 l“ ~ „Pils“, „Cola“ ~ „Coca Cola“, Tippfehler wie „Schnitzl“), zeigt die Vorschau einen gelben Hinweis mit „Ja, … aktualisieren“ (übernimmt den vorhandenen Namen, ändert nur den Preis) oder „Nein, neu anlegen“. Über dem Übernehmen-Knopf steht, wie viele Hinweise noch offen sind.
