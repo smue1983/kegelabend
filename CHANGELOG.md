@@ -1,5 +1,9 @@
 # Änderungen
 
+## 1.14.3 – 2026-12-19
+
+- Reiter unten neu sortiert: Abend, Bilder, Kasse, Statistik, Mehr.
+
 ## 1.14.2 – 2026-12-19
 
 - Beispiele in Anleitung und Hinweisen nutzen erfundene Namen („MM“ = Max Mustermann, „Kmö“ = Karl Möller, „PSchu“ = Peter Schulz).
