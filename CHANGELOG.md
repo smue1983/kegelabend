@@ -1,5 +1,12 @@
 # Änderungen
 
+## 1.11.0 – 2026-12-19
+
+- **Bilderkegeln fest in der App:** Der Reiter „🎯 Bilder“ ist für alle sichtbar (Abend, Kasse, Bilder, Statistik, Mehr); der Beta-Schalter entfällt, alte `?beta=1`-Links funktionieren weiter.
+- **Tafel-Foto übernehmen (mit Claude):** Unter „🎯 Bilder“ › „📷 Tafel-Foto übernehmen“ wird ein Auftrag mit Bilderreihenfolge und Spielernamen für die Claude-App kopiert; Foto der Tafel anhängen, Antwort einfügen. Die App ordnet die Namen zu (auch bei Schreibvarianten, rechts änderbar), zeigt alle Werte zum Prüfen und füllt leere Felder. Weicht ein Tafel-Wert von einem schon erfassten ab, fragt die App je Abweichung „Tafel oder App?“ (auch „Überall Tafel/App“) – erst dann lässt sich übernehmen. „?“ (unlesbar) lässt den App-Wert stehen, zu hohe Werte sind rot. Mitgeschriebene ZE 1/ZE 2/EE werden nachgerechnet und bei Abweichung gemeldet.
+- **Tipp geht nicht mehr verloren:** Wurde ein Feld geändert und direkt danach ein Knopf angetippt, zeichnete die App manchmal zwischen Drücken und Loslassen neu und der Tipp verpuffte (betraf u. a. Preise, Punkte, Foto-Import). Jetzt wartet das Neuzeichnen bis zum Loslassen.
+- Anleitung angepasst.
+
 ## 1.10.2 – 2026-12-19
 
 - **Termine ins Menü „Mehr“ verschoben:** Die untere Leiste hat jetzt vier Bereiche (Abend, Kasse, Statistik, Mehr; mit Beta zusätzlich „Bilder“). Termine und Geburtstage stehen ganz oben unter Mehr › „📅 Termine & Geburtstage“, rechts daneben das Datum des nächsten Termins. Die Karte „Nächster Termin“ auf dem Abend-Bildschirm führt weiterhin direkt zu den Terminen, jetzt mit Zurück-Knopf.
