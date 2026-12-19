@@ -1,5 +1,10 @@
 # Änderungen
 
+## 1.18.0 – 2026-12-19
+
+- **Frühere Abende zählen bei der Sortierung mit:** Das Handy von Kassenwart oder Admin zählt einmalig im Hintergrund alle schon abgerechneten Abende nach und speichert die Zahlen bei den Artikeln. Danach gilt die Häufigkeit über die ganze Vereinsgeschichte (soweit mit der App gebucht).
+- **Gäste zahlen keine Strafen:** Strafen von Gästen werden weiter aufgeschrieben, aber nicht abgerechnet. Die Abendübersicht zeigt sie in Klammern mit Hinweis; sie zählen weder zum Betrag des Gastes („Gäste zahlen direkt“, Kachel, Gast-Übersicht „Zahlt“) noch zur Strafensumme oder zum Gesamtbetrag. Auch die WhatsApp-Zusammenfassung vermerkt „Gast, nicht abgerechnet“; die Strafen-Seite zeigt „Heute … (ohne Gäste)“.
+
 ## 1.17.0 – 2026-12-19
 
 - **Getränke, Essen und Strafen nach Häufigkeit sortiert:** Beim Buchen, auf der Strafen-Seite und bei der Runde steht vorne, was am häufigsten gebucht wird – gezählt über alle abgerechneten Abende plus den laufenden Abend. Damit beim schnellen Tippen nichts verrutscht, bleibt die Reihenfolge stehen, solange die Seite offen ist; neu sortiert wird beim nächsten Öffnen. Gleich häufige Artikel behalten die Reihenfolge der Preisliste, die Preisliste selbst bleibt unverändert.
