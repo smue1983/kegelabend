@@ -1,5 +1,10 @@
 # Änderungen
 
+## 1.10.2 – 2026-12-19
+
+- **Termine ins Menü „Mehr“ verschoben:** Die untere Leiste hat jetzt vier Bereiche (Abend, Kasse, Statistik, Mehr; mit Beta zusätzlich „Bilder“). Termine und Geburtstage stehen ganz oben unter Mehr › „📅 Termine & Geburtstage“, rechts daneben das Datum des nächsten Termins. Die Karte „Nächster Termin“ auf dem Abend-Bildschirm führt weiterhin direkt zu den Terminen, jetzt mit Zurück-Knopf.
+- Anleitung angepasst.
+
 ## 1.10.1 – 2026-12-19 (Beta: Bilderkegeln)
 
 - **Zwei Würfe je Bild:** Werte bis 2× Bildwert möglich (Volle 9 bis 18, Schräg 6 bis 12, Kranz bis 16, übrige Bilder bis 18).
