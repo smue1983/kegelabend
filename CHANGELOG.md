@@ -1,5 +1,9 @@
 # Änderungen
 
+## 1.16.0 – 2026-12-19
+
+- **Bilderkegeln: Anwesende aus der Wertung nehmen.** Unter „↕ Reihenfolge & Teilnehmer“ (vorher „Reihenfolge wie an der Tafel“) nimmt ✕ einen Spieler für diesen Abend aus der Wertung: Er fehlt in Tabelle, Zahlenfeld, Tafel-Foto-Zuordnung, Abendsieger, „Endergebnisse als Punkte“ und Auswertung. Schon eingetragene Werte bleiben gespeichert und zählen wieder nach „＋ Wieder werten“. Unter der Tabelle steht, wer nicht gewertet wird. Anwesenheit und Pauschale bleiben unberührt.
+
 ## 1.15.2 – 2026-12-19
 
 - **Fehler behoben (1.15.1):** Auf dem Handy ließ sich die Bilder-Seite nicht mehr nach unten scrollen, weil das Scrollfenster der Tabelle fast den ganzen Bildschirm füllte und das Wischen nicht an die Seite weitergab. Das eigene Scrollfenster mit angepinnten Bildnamen gibt es jetzt nur noch, solange das Zahlenfeld offen ist; sonst scrollt die Seite ganz normal.
