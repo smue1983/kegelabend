@@ -165,10 +165,11 @@ body.padon main{padding-bottom:calc(var(--padh,330px) + var(--navh,70px) + 16px 
 #bscr.fits{overflow:visible}
 #bscr.fits thead th{position:sticky;top:var(--hh,60px);z-index:2;background:var(--card);box-shadow:0 1px 0 var(--line)}
 #bscr.fits thead th:first-child{z-index:3}
-/* Ist die Tabelle breiter als der Bildschirm (Handy), bekommt sie ein eigenes Scrollfenster – so bleiben Bildnamen oben und Spielernamen links stehen */
-#bscr:not(.fits){max-height:calc(100dvh - var(--hh,60px) - var(--navh,70px) - var(--padh0,0px) - 16px);overflow:auto;overscroll-behavior:contain;border:1px solid var(--line)}
-#bscr:not(.fits) thead th{position:sticky;top:0;z-index:2;background:var(--card);box-shadow:0 1px 0 var(--line)}
-#bscr:not(.fits) thead th:first-child{z-index:3}
+/* Ist die Tabelle breiter als der Bildschirm (Handy) und das Zahlenfeld offen, bekommt sie ein eigenes Scrollfenster –
+   so bleiben Bildnamen oben und Spielernamen links stehen. Am Ende des Fensters scrollt die Seite weiter (kein overscroll-behavior). */
+body.padon #bscr:not(.fits){max-height:calc(100dvh - var(--hh,60px) - var(--navh,70px) - var(--padh0,0px) - 16px);overflow:auto;border:1px solid var(--line)}
+body.padon #bscr:not(.fits) thead th{position:sticky;top:0;z-index:2;background:var(--card);box-shadow:0 1px 0 var(--line)}
+body.padon #bscr:not(.fits) thead th:first-child{z-index:3}
 @media (min-width:1000px){
   .bt th.bn{max-width:78px;min-width:44px;font-size:12.5px;padding:6px 3px}
   .bt th.bn span{writing-mode:horizontal-tb;transform:none;white-space:normal;overflow-wrap:anywhere;hyphens:auto}
@@ -287,7 +288,7 @@ const ROLES={admin:'Admin',kasse:'Kassenwart',schrift:'Schriftführer',mitglied:
 const UNDO_MS=5000;
 
 /* ---------- Speicher: sofort lokal, im Club zusätzlich per Firebase ---------- */
-const APP_VERSION='1.15.1';
+const APP_VERSION='1.15.2';
 // ?beta=… aus Links der Beta-Zeit stillschweigend entfernen
 try{const q=new URLSearchParams(location.search);if(q.has('beta')){localStorage.removeItem('kegelabend.beta');history.replaceState(null,'',location.pathname)}}catch(e){}
 const LS='kegelabend.v1';
@@ -968,9 +969,9 @@ function render(){
   const bs=$('#bscr');document.body.classList.toggle('padon',!!$('.bpad'));
   if(bs){bs.classList.toggle('fits',bs.scrollWidth<=bs.clientWidth+1);document.body.style.setProperty('--hh',$('header').offsetHeight+'px');
     {const pd=$('.bpad');if(pd)document.body.style.setProperty('--padh',pd.offsetHeight+'px');document.body.style.setProperty('--padh0',(pd?pd.offsetHeight:0)+'px');document.body.style.setProperty('--navh',$('#nav').offsetHeight+'px')}
-    bs.scrollLeft=bScroll;bs.scrollTop=bScrollY;bs.onscroll=()=>{bScroll=bs.scrollLeft;bScrollY=bs.scrollTop};const c=bs.querySelector('.bc[aria-pressed=true]');if(c){const r=c.getBoundingClientRect(),R2=bs.getBoundingClientRect(),fc=bs.querySelector('td:first-child');const lw=fc?fc.offsetWidth:0;if(r.left<R2.left+lw)bs.scrollLeft-=R2.left+lw-r.left+8;else if(r.right>R2.right)bs.scrollLeft+=r.right-R2.right+8;bScroll=bs.scrollLeft;
+    bs.scrollLeft=bScroll;if($('.bpad'))bs.scrollTop=bScrollY;bs.onscroll=()=>{bScroll=bs.scrollLeft;bScrollY=bs.scrollTop};const c=bs.querySelector('.bc[aria-pressed=true]');if(c){const r=c.getBoundingClientRect(),R2=bs.getBoundingClientRect(),fc=bs.querySelector('td:first-child');const lw=fc?fc.offsetWidth:0;if(r.left<R2.left+lw)bs.scrollLeft-=R2.left+lw-r.left+8;else if(r.right>R2.right)bs.scrollLeft+=r.right-R2.right+8;bScroll=bs.scrollLeft;
     const pad=$('.bpad'),nav=$('#nav').offsetHeight;if(pad)pad.style.bottom=nav+'px';
-    if(!bs.classList.contains('fits')){   // eigenes Scrollfenster: Fenster bündig unter die Kopfleiste, dann darin zur Zelle
+    if(!bs.classList.contains('fits')&&pad){   // eigenes Scrollfenster: Fenster bündig unter die Kopfleiste, dann darin zur Zelle
       const hh=$('header').offsetHeight;scrollBy(0,bs.getBoundingClientRect().top-hh-4);
       const B=bs.getBoundingClientRect(),c2=c.getBoundingClientRect(),thH=bs.querySelector('thead').offsetHeight;
       if(c2.bottom>B.bottom-4)bs.scrollTop+=c2.bottom-B.bottom+8;else if(c2.top<B.top+thH)bs.scrollTop-=B.top+thH-c2.top+4;

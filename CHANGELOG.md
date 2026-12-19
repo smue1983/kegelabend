@@ -1,5 +1,9 @@
 # Änderungen
 
+## 1.15.2 – 2026-12-19
+
+- **Fehler behoben (1.15.1):** Auf dem Handy ließ sich die Bilder-Seite nicht mehr nach unten scrollen, weil das Scrollfenster der Tabelle fast den ganzen Bildschirm füllte und das Wischen nicht an die Seite weitergab. Das eigene Scrollfenster mit angepinnten Bildnamen gibt es jetzt nur noch, solange das Zahlenfeld offen ist; sonst scrollt die Seite ganz normal.
+
 ## 1.15.1 – 2026-12-19
 
 - **Bilder auf dem Handy:** Ist die Tabelle breiter als der Bildschirm, bekommt sie ein eigenes Scrollfenster. Bildnamen bleiben oben, Spielernamen links stehen – in beide Richtungen. Beim Eintragen rückt die App das Fenster bündig unter die Kopfleiste und zeigt das gewählte Feld über dem Zahlenfeld.
