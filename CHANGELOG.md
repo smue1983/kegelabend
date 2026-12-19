@@ -1,5 +1,12 @@
 # Änderungen
 
+## 1.8.0 – 2026-12-19
+
+- **Strafen auf eigener Seite:** Auf „Wer bestellt?“ gibt es den roten Knopf „⚠️ Strafen“ (mit Anzahl und Betrag des Abends). Er führt zur Seite „Strafen“ mit allen anwesenden Spielern und ihren Strafen des Abends; Name antippen › Strafe antippen › „Fertig – zurück zu den Strafen“. Unten steht die Summe der Strafen heute.
+- Die Spieler-Seite (Namen auf „Wer bestellt?“ antippen) bietet nur noch Getränk, Essen und Übersicht.
+- Rechte unverändert: Mitglieder tragen nur sich selbst eine Strafe ein, Schriftführer und Admin allen. Die Runde für mehrere kann weiterhin auch Strafen buchen.
+- Anleitung ergänzt.
+
 ## 1.7.0 – 2026-12-19
 
 - **Anwesenheit als erster Schritt:** Nach „Abend starten“ erscheint sofort „Wer ist da?“ (Schritt 1 von 2) mit da / entschuldigt / unentschuldigt pro Spieler und „Alle übrigen auf da“, ohne Punkte-Felder. „Weiter zum Buchen“ führt zu den Kacheln.
