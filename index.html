@@ -195,7 +195,7 @@ const ROLES={admin:'Admin',kasse:'Kassenwart',schrift:'Schriftführer',mitglied:
 const UNDO_MS=5000;
 
 /* ---------- Speicher: sofort lokal, im Club zusätzlich per Firebase ---------- */
-const APP_VERSION='1.6.1';
+const APP_VERSION='1.6.2';
 const LS='kegelabend.v1';
 let mem={},storeOk=true,dev='',club='',pend={},uid='',acct=false;
 try{const o=JSON.parse(localStorage.getItem(LS)||'{}');mem=o.mem||{};dev=o.dev||'';club=o.club||'';pend=o.pend||{};uid=o.uid||'';acct=!!o.acct}catch(e){storeOk=false}
@@ -473,6 +473,18 @@ function closeEv(eid){
   if(curId()===eid)put('meta/cur',{eid:''});
   toast('Abend abgerechnet – '+n+' Buchungen im Kassenbuch.');
 }
+function delEv(eid){
+  const E=mem['evs/'+eid];if(!E||!can.admin())return;
+  if(eid===curId()){toast('Der Abend läuft noch – erst beenden.');return}
+  if(fs&&!['b','p','pay'].every(c=>loadedC['evs/'+eid+'/'+c])){toast('Buchungen werden noch geladen – bitte gleich nochmal.');return}
+  const subs=['b','p','pay'].flatMap(c=>list('evs/'+eid+'/'+c).map(d=>'evs/'+eid+'/'+c+'/'+d.id));
+  const fins=list('fin').filter(f=>f.eid===eid).map(f=>'fin/'+f.id);
+  const nb=entries(eid).length;
+  if(!confirm(`Abend ${E.name?'„'+E.name+'“ ':''}vom ${fdate(E.date)} endgültig löschen?\n\n• ${nb} Buchung${nb===1?'':'en'} des Abends\n• ${fins.length} Eintr${fins.length===1?'ag':'äge'} im Kassenbuch (Abrechnung und Fehlstrafen)\n\nDas lässt sich nicht rückgängig machen.`))return;
+  for(const k of [...fins,...subs])put(k,null);
+  put('evs/'+eid,null);vE='';
+  stack.length=0;v={s:'hist'};render();toast('Abend gelöscht.');
+}
 function reopenEv(eid){
   const E=mem['evs/'+eid];if(!E||!can.kasse())return;
   for(const f of list('fin'))if(f.eid===eid&&(f.src==='ev'||f.src==='abs'))put('fin/'+f.id,null);
@@ -503,6 +515,7 @@ const A2={
   attrest(b){evPatch(b.dataset.e,E=>{const a={...(E.att||{})},S=evSum({...E,id:b.dataset.e});for(const p of openAtt(E,S))a[p.id]=1;return{...E,att:a}})},
   close(b){const e=b.dataset.e;vE=e;v={...v,e};closeEv(e)},
   reopen(b){reopenEv(b.dataset.e)},
+  delev(b){delEv(b.dataset.e)},
   /* Kasse */
   fnew(b){if(!can.kasse())return;fForm={k:b.dataset.k,pid:b.dataset.id||'',d:today()};go({s:'fadd'})},
   fk(b){readF();fForm.k=b.dataset.k;fForm.a=null;render()},
@@ -684,6 +697,7 @@ sum(eid,ev,T){
      return op.length?`<div class="card"><b>Vor dem Abrechnen: Anwesenheit klären</b><p class="note" style="margin:4px 0 8px">Ohne Buchung und ohne Eintrag: ${nm(op)}</p><button class="pri" style="width:100%" data-a="go" data-v="att" data-e="${esc(e2)}">Anwesenheit eintragen</button></div>`
      :`<div class="row"><button class="pri" data-a="close" data-e="${esc(e2)}" data-confirm>Abend abrechnen &amp; abschließen</button></div><p class="note">Bucht je Mitglied ${esc(catTxt)} als offenen Betrag ins Kassenbuch. Gäste bleiben außen vor.${fe.length&&fineE()>0?`<br>Fehlstrafe entschuldigt (${eur(fineE())}): ${nm(fe)}`:''}${fu.length&&fineU()>0?`<br>Unentschuldigt (${eur(fineU())}): ${nm(fu)}`:''}</p>`})()
    :'<p class="note">Abrechnen und abschließen kann nur der Kassenwart.</p>'}
+  ${can.admin()&&e2!==eid?`<h3>Abend löschen</h3><p class="note">Entfernt den Abend mit allen Buchungen und nimmt seine Einträge aus dem Kassenbuch. Nur für Admins.</p><div class="row" style="margin-top:0"><button class="dng" data-a="delev" data-e="${esc(e2)}" data-confirm style="min-height:52px">🗑️ Abend endgültig löschen</button></div>`:''}
   <div id="cpbox"></div>`;
 },
 hist(eid,ev,T){

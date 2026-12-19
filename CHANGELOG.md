@@ -1,5 +1,9 @@
 # Änderungen
 
+## 1.6.2 – 2026-12-19
+
+- **Abend löschen (nur Admin):** Mehr › Frühere Abende › Abend öffnen › „🗑️ Abend endgültig löschen“. Nach zweimal Tippen fragt die App mit Umfang nach (Anzahl Buchungen und Kassenbuch-Einträge). Gelöscht werden der Abend, alle seine Buchungen und seine Einträge im Kassenbuch (Abrechnung, Fehlstrafen). Ein laufender Abend lässt sich nicht löschen.
+
 ## 1.6.1 – 2026-12-19
 
 - **Fehlstrafe nur für Fehlende:** Bisher bekam beim Abrechnen jeder ohne Buchung und ohne „da“ die Fehlstrafe – auch wer anwesend war. Jetzt wählt man auf „🏆 Punkte“ für jeden ohne Buchung **da**, **entschuldigt** oder **unentschuldigt** („Alle übrigen auf da“ mit einem Tipp). Solange jemand offen ist, lässt sich der Abend nicht abrechnen; die Abendübersicht nennt die Namen und zeigt vor dem Abrechnen, wer welche Fehlstrafe bekommt.
