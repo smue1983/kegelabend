@@ -110,6 +110,7 @@ h2.cmp{font-size:20px;margin:0 0 10px}
 .imp .sim .row{margin-top:6px;gap:6px}.imp .sim button{min-height:40px;font-size:14px;padding:0 10px}
 textarea.big{min-height:150px;width:100%;font:inherit;font-size:15px}
 .step{display:flex;gap:10px;align-items:flex-start;margin:14px 0 6px}.step b.n{flex:none;width:28px;height:28px;border-radius:50%;background:var(--wal);color:#fff;display:grid;place-items:center;font-size:15px}
+.hrow{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin:6px 0 10px}.hrow h2,.hrow h3{margin:0}.hrow .btns{display:flex;gap:6px}.hrow .btns button{min-height:40px;padding:0 14px;font-size:15px}.hrow .sumx{font-weight:700;color:var(--red)}
 .strf{background:var(--red)!important;color:#fff!important;border:0!important}
 .tiles .wide{grid-column:1/3}
 .row.tri{flex-wrap:nowrap;margin-top:12px}.row.tri>button{flex:1 1 0;min-width:0;padding-left:4px;padding-right:4px;white-space:nowrap}
@@ -217,7 +218,7 @@ const ROLES={admin:'Admin',kasse:'Kassenwart',schrift:'Schriftführer',mitglied:
 const UNDO_MS=5000;
 
 /* ---------- Speicher: sofort lokal, im Club zusätzlich per Firebase ---------- */
-const APP_VERSION='1.9.0';
+const APP_VERSION='1.9.1';
 const LS='kegelabend.v1';
 let mem={},storeOk=true,dev='',club='',pend={},uid='',acct=false;
 try{const o=JSON.parse(localStorage.getItem(LS)||'{}');mem=o.mem||{};dev=o.dev||'';club=o.club||'';pend=o.pend||{};uid=o.uid||'';acct=!!o.acct}catch(e){storeOk=false}
@@ -380,7 +381,9 @@ const curId=()=>{const m=mem['meta/cur'];return m&&m.eid&&mem['evs/'+m.eid]?m.ei
 function entries(eid){
   const out=[];
   for(const d of list('evs/'+eid+'/p'))for(const it of (d.items||[]))out.push({...it,pid:d.pid,doc:'evs/'+eid+'/p/'+d.id,nm:d.nm});
-  for(const d of list('evs/'+eid+'/b'))out.push({...d,doc:'evs/'+eid+'/b/'+d.id});
+  const A=(mem['evs/'+eid]||{}).att||{},B=list('evs/'+eid+'/b'),real=new Set([...out.map(e=>e.pid),...B.filter(d=>!d.id.startsWith('xu_')).map(d=>d.pid)]);
+  // Fehlstrafen-Buchung zählt nur, solange „unentschuldigt“ gilt und die Person nichts gebucht hat (sonst war sie da)
+  for(const d of B){const xu=d.id.startsWith('xu_');if(xu&&(A[d.pid]!=='u'||real.has(d.pid)))continue;out.push({...d,doc:'evs/'+eid+'/b/'+d.id,xu})}
   return out.sort((a,b)=>(a.t||0)-(b.t||0));
 }
 const pname=(pid,eid)=>{const p=mem['players/'+pid];if(p)return p.name;
@@ -440,13 +443,14 @@ function kasseStat(yr){
 }
 function liveSum(eid){
   const o={};
-  for(const e of entries(eid)){const s=o[e.pid]=o[e.pid]||{g:0,gs:0,e:0,s:0,sn:0,t:0};
+  for(const e of entries(eid)){const s=o[e.pid]=o[e.pid]||{g:0,gs:0,e:0,s:0,sn:0,t:0,x:0};if(e.xu)s.x=r2(s.x+e.p);
     if(e.c==='g'){s.g++;s.gs=r2(s.gs+e.p)}else if(e.c==='e')s.e=r2(s.e+e.p);else{s.s=r2(s.s+e.p);s.sn++}s.t=r2(s.t+e.p)}
   return o;
 }
 const evLoaded=eid=>!fs||!!loadedC['evs/'+eid+'/b'];
 const evSum=ev=>ev.closed&&ev.sum?ev.sum:(evLoaded(ev.id)&&(ev.id===curId()||ev.id===vE)?liveSum(ev.id):(ev.sum||liveSum(ev.id)));
-const present=(ev,pid,S)=>{S=S||evSum(ev);const a=(ev.att||{})[pid];return a===1||a===true||!!(S[pid]&&S[pid].t>0)};
+const booked=(S,pid)=>!!(S[pid]&&(S[pid].t-(S[pid].x||0))>0.001);   // echte Buchungen, ohne automatische Fehlstrafe
+const present=(ev,pid,S)=>{S=S||evSum(ev);const a=(ev.att||{})[pid];return a===1||a===true||booked(S,pid)};
 const attOf=(ev,pid,S)=>present(ev,pid,S)?'d':({e:'e',u:'u'})[(ev.att||{})[pid]]||'';
 const fineE=()=>r2(+cfg().absent||0),fineU=()=>{const C=cfg();return r2(C.absentU!=null&&C.absentU!==''?+C.absentU||0:+C.absent||0)};
 const openAtt=(E,S)=>players().filter(p=>!attOf(E,p.id,S));
@@ -495,12 +499,19 @@ function dateCard(d){
   <p class="note">${Object.keys(R).some(k=>mem['players/'+k])?`✓ ${nm('y')}<br>? ${nm('m')}<br>✗ ${nm('n')}`:'Noch keine Antworten.'}</p>
   ${all?`<button class="sec" style="width:100%" data-a="more" data-k="d${esc(d.id)}">${open?'Zuklappen':'Für andere eintragen / löschen'}</button>${open?ps.map(p=>`<div style="margin-top:10px"><b>${esc(p.name)}</b>${btns(p.id)}</div>`).join('')+`<div class="row"><button class="dng" data-a="ddel" data-id="${esc(d.id)}" data-confirm>Termin löschen</button></div>`:''}`:''}</div>`;
 }
+// Unentschuldigt gefehlt: Strafe sofort als Buchung des Abends (feste Nummer xu_<Spieler>, also nie doppelt)
+function syncXU(eid,pid){
+  const E=mem['evs/'+eid];if(!E||E.closed||isGuest(pid,E)||!mem['players/'+pid])return;
+  const path='evs/'+eid+'/b/xu_'+pid,has=!!mem[path],u=(E.att||{})[pid]==='u',fu=fineU();
+  if(u&&!has&&fu>0&&can.bookFor(pid)){put(path,{pid,n:'Unentschuldigt gefehlt',p:fu,c:'s',t:Date.now(),by:uid,bn:myName()});toast('Strafe „Unentschuldigt gefehlt“ ('+eur(fu)+') für '+pname(pid,eid)+' gebucht.')}
+  else if(!u&&has&&can.del())put(path,null);
+}
 function closeEv(eid){
   const E=mem['evs/'+eid];if(!E||!can.kasse())return;
   if(!evLoaded(eid)){toast('Buchungen werden noch geladen – bitte gleich nochmal.');return}
   const C=cfg(),cats=C.cats||{g:1,e:1,s:1},S=liveSum(eid);
   const op=openAtt(E,S);if(op.length){toast('Erst Anwesenheit eintragen: '+op.map(p=>p.name).join(', '));return}
-  const att={...(E.att||{})};Object.keys(S).forEach(p=>{if(S[p].t>0)att[p]=1});
+  const att={...(E.att||{})};Object.keys(S).forEach(p=>{if(booked(S,p))att[p]=1});
   const ids=new Set([...players().map(p=>p.id),...Object.keys(S)]);
   let n=0;
   for(const pid of ids){
@@ -508,7 +519,7 @@ function closeEv(eid){
     const o=S[pid],a=o?r2((cats.g?o.gs:0)+(cats.e?o.e:0)+(cats.s?o.s:0)):0,k='fin/ev_'+eid+'_'+pid;
     if(a>0){put(k,{k:'ch',pid,a,d:E.date,txt:'Kegelabend '+fdate(E.date),eid,src:'ev'});n++}else if(mem[k])put(k,null);
     const pl=mem['players/'+pid],ka='fin/abs_'+eid+'_'+pid;
-    const st=att[pid],fa=st==='u'?fineU():st==='e'?fineE():0;
+    const st=att[pid],fa=st==='u'?(o&&o.x>0&&cats.s?0:fineU()):st==='e'?fineE():0;   // „unentschuldigt“ steckt schon als Strafe im Abend
     if(pl&&!pl.off&&fa>0){put(ka,{k:'ch',pid,a:fa,d:E.date,txt:(st==='u'?'Unentschuldigt gefehlt ':'Gefehlt (entschuldigt) ')+fdate(E.date),eid,src:'abs'});n++}else if(mem[ka])put(ka,null);
   }
   const wv=wirtV[eid]!=null?String(wirtV[eid]).trim():null,wa=wv?num(wv):NaN;
@@ -557,8 +568,8 @@ const A2={
     try{navigator.vibrate&&navigator.vibrate(30)}catch(x){}
     toast(m.n+' für '+done.length+' gebucht',()=>done.forEach(p=>put(p,null)))},
   att(b){const pid=b.dataset.id,k=b.dataset.k;evPatch(b.dataset.e,E=>{const a={...(E.att||{})},S=evSum({...E,id:b.dataset.e});
-    if(S[pid]&&S[pid].t>0){toast('Hat heute gebucht und zählt deshalb als anwesend.');return null}
-    const val={d:1,e:'e',u:'u'}[k],cur=a[pid]===true?1:a[pid];if(cur===val)delete a[pid];else a[pid]=val;return{...E,att:a}})},
+    if(booked(S,pid)){toast('Hat heute gebucht und zählt deshalb als anwesend.');return null}
+    const val={d:1,e:'e',u:'u'}[k],cur=a[pid]===true?1:a[pid];if(cur===val)delete a[pid];else a[pid]=val;return{...E,att:a}});syncXU(b.dataset.e,pid)},
   attrest(b){evPatch(b.dataset.e,E=>{const a={...(E.att||{})},S=evSum({...E,id:b.dataset.e});for(const p of openAtt(E,S))a[p.id]=1;return{...E,att:a}})},
   close(b){const e=b.dataset.e,w=$('#wirt');if(w)wirtV[e]=w.value;const x=String(wirtV[e]??'').trim();if(x&&(isNaN(num(x))||num(x)<0)){toast('Ungültiger Betrag beim Wirt.');return}vE=e;v={...v,e};closeEv(e)},
   reopen(b){reopenEv(b.dataset.e)},
@@ -635,11 +646,19 @@ function render(){
 function fitGrids(){
   const gs=[...document.querySelectorAll('#app .grid.fit')];
   for(const g of gs){g.classList.remove('fitted','big');g.style.gridTemplateColumns='';g.style.gridAutoRows='';g.style.removeProperty('--fs')}
-  if(gs.length!==1)return;
-  const g=gs[0],n=g.children.length,main=$('#app');if(!n||!g.clientWidth)return;
-  // freie Höhe = jetzige Rasterhöhe + was unten am Bildschirm noch frei ist (Abstand für die Leiste unten ist schon eingerechnet)
-  const avail=g.offsetHeight+innerHeight-(main.getBoundingClientRect().bottom+scrollY)-4,W=g.clientWidth,gap=10;
-  let best=null;const isIt=!!g.querySelector('.it');   // Artikel: flacher als Spielerkacheln
+  const main=$('#app');if(!gs.length||!gs[0].clientWidth)return;
+  // freie Höhe = Höhe der Raster + was unten am Bildschirm noch frei ist (Abstand für die Leiste unten ist schon eingerechnet)
+  const free=innerHeight-(main.getBoundingClientRect().bottom+scrollY)-4;
+  const avail=gs.reduce((a,g)=>a+g.offsetHeight,0)+free;
+  // mehrere Raster (Strafen-Seite: Namen + Strafen): Platz nach Anzahl der Kacheln aufteilen, Artikel sind flacher
+  const wt=g=>g.children.length*(g.querySelector('.it')?.7:1),sum=gs.reduce((a,g)=>a+wt(g),0);
+  const plan=gs.map(g=>planGrid(g,avail*wt(g)/sum-(gs.length>1?4:0)));
+  if(plan.some(p=>!p))return;          // passt nicht ohne Scrollen: normales Raster
+  gs.forEach((g,i)=>applyGrid(g,plan[i]));
+}
+function planGrid(g,avail){
+  const n=g.children.length,W=g.clientWidth,gap=10,isIt=!!g.querySelector('.it');if(!n)return null;   // Artikel: flacher als Spielerkacheln
+  let best=null;
   for(let c=1;c<=8;c++){
     const r=Math.ceil(n/c),w=(W-gap*(c-1))/c,h=(avail-gap*(r-1))/r;
     if(w<100||h<48)continue;
@@ -647,11 +666,13 @@ function fitGrids(){
     const hh=Math.min(h,isIt?Math.min(w*.5,150):Math.min(w*.8,260)),q=w/hh,score=w*hh*Math.min(1,2.2/q)*Math.min(1,q/1.2)*n/(r*c);   // große Kacheln, Seitenverhältnis 1,2–2,2 : 1, wenig leere Plätze
     if(!best||score>best.s)best={c,w,h:hh,s:score};
   }
-  if(!best)return;                    // passt nicht ohne Scrollen: normales Raster
+  return best;
+}
+function applyGrid(g,best){
   // Schrift: nach Kachelhöhe und nach dem längsten Namen, damit nichts abgeschnitten wird; Kreis nur, wenn genug Platz bleibt
   const L=Math.max(4,...[...g.querySelectorAll('.pl b,.it b')].map(b=>((b.childNodes[0]||{}).textContent||'').trim().length));
   const fsFor=av=>Math.min(best.h*.21,(best.w-30)/(L*.62+(av?2.6:0)),36);
-  let big=best.h>=110&&fsFor(true)>=22&&g.querySelector('.pl .av'),fs=Math.round(Math.max(15,fsFor(big)));
+  const big=best.h>=110&&fsFor(true)>=22&&!!g.querySelector('.pl .av'),fs=Math.round(Math.max(15,fsFor(big)));
   g.classList.add('fitted');if(big)g.classList.add('big');
   g.style.gridTemplateColumns=`repeat(${best.c},minmax(0,1fr))`;g.style.gridAutoRows=Math.floor(best.h)+'px';g.style.setProperty('--fs',fs+'px');
 }
@@ -715,18 +736,16 @@ str(eid,ev,T){
   const sel=v.sel=v.sel.filter(id=>all.some(x=>x.id===id)&&can.bookFor(id));
   const cmp=all.length>6?' cmp':'',en=entries(eid).filter(e=>e.c==='s'),items=menu('s'),nS=sel.length;
   const tile=x=>{const r=S[x.id]||{},k=r.sn||0,on=sel.includes(x.id);return `<button class="pl sel${x.c}" data-a="ssel" data-id="${esc(x.id)}" aria-pressed="${on}"${can.bookFor(x.id)?'':' disabled'}><span class="tp"><span class="av" aria-hidden="true" style="background:var(--red)">${on?'✓':esc(ini(x.n))}</span><b>${on&&cmp?'✓ ':''}${esc(x.n)}${x.id===me?' <small>(ich)</small>':''}</b></span><span class="amt${k?'':' z'}">${k?k+'× · ':''}${eur(r.s||0)}</span></button>`};
-  return `<h2 class="${cmp.trim()}">1. Wer bekommt eine Strafe? <small class="note">(${nS} gewählt)</small></h2>
+  return `<div class="hrow"><h2 class="${cmp.trim()}">1. Wer? <small class="note">(${nS} gewählt)</small></h2>${can.evs()?`<div class="btns"><button class="sec" data-a="sall">Alle</button><button class="sec" data-a="snone"${nS?'':' disabled'}>Keiner</button></div>`:''}</div>
   ${all.length?`<div class="grid fit${cmp}">${all.map(tile).join('')}</div>`:'<div class="empty">Noch keine Spieler angelegt.</div>'}
-  ${can.evs()?`<div class="row"><button class="sec" data-a="sall">Alle</button><button class="sec" data-a="snone"${nS?'':' disabled'}>Keiner</button></div>`:'<p class="note">Du kannst nur dir selbst eine Strafe eintragen. Für andere trägt der Schriftführer ein.</p>'}
+  ${can.evs()?'':'<p class="note">Du kannst nur dir selbst eine Strafe eintragen. Für andere trägt der Schriftführer ein.</p>'}
   ${abs.length?`<div class="row" style="margin-top:8px"><button class="sec" data-a="abstog" aria-pressed="${absOpen}">${absOpen?'Abwesende ausblenden':'Abwesende anzeigen ('+abs.length+')'}</button></div>`:''}
-  <h3>2. Strafe antippen${nS>1?' – jeder Gewählte bekommt eine':''}</h3>
-  ${items.length?`<div class="grid">${items.map(m=>`<button class="it" style="--cc:${CC.s}" data-a="sadd" data-id="${esc(m.id)}"${nS?'':' disabled'}><b>${esc(m.n)}</b><span>${eur(m.p)}${nS>1?' · '+nS+'× = '+eur(m.p*nS):''}</span></button>`).join('')}</div>`
+  <div class="hrow"><h3>2. Strafe${nS>1?' – jeder Gewählte bekommt eine':' antippen'}</h3><span class="sumx">Heute ${en.length}× · ${eur(sum(en))}</span></div>
+  ${items.length?`<div class="grid fit">${items.map(m=>`<button class="it" style="--cc:${CC.s}" data-a="sadd" data-id="${esc(m.id)}"${nS?'':' disabled'}><b>${esc(m.n)}</b><span>${eur(m.p)}${nS>1?' · '+nS+'× = '+eur(m.p*nS):''}</span></button>`).join('')}</div>`
     :`<div class="empty"><p>Noch keine Strafen in der Preisliste.</p>${can.menu()?`<button class="sec" data-a="go" data-v="set" data-t="menu" data-c="s">Preisliste öffnen</button>`:''}</div>`}
   ${extra?`<div class="form"><input id="xn" placeholder="Bezeichnung" value="Strafe"><input id="xp" inputmode="decimal" placeholder="Betrag €"><button class="pri" data-a="saddx"${nS?'':' disabled'}>Buchen</button></div>`
-    :`<div class="row"><button class="sec" data-a="extra">Andere Strafe / Betrag …</button></div>`}
-  ${nS?'':'<p class="note">Erst oben jemanden auswählen.</p>'}
-  <div class="tot"><span>Strafen heute (${en.length}×)</span><span>${eur(sum(en))}</span></div>
-  <div class="row"><button class="pri" data-a="home">Fertig – zurück zum Abend</button></div>`;
+    :''}
+  <div class="row"><button class="sec" data-a="extra"${extra?' hidden':''}>Andere Strafe / Betrag …</button><button class="pri" data-a="home">Fertig – zurück zum Abend</button></div>`;
 },
 pl(eid,ev,T){
   const pid=v.id;T(ev&&isGuest(pid,ev)?'Gast':'Buchen');
@@ -798,7 +817,7 @@ sum(eid,ev,T){
      const nm=a=>a.map(p=>esc(p.name)).join(', ');
      return op.length?`<div class="card"><b>Vor dem Abrechnen: Anwesenheit klären</b><p class="note" style="margin:4px 0 8px">Ohne Buchung und ohne Eintrag: ${nm(op)}</p><button class="pri" style="width:100%" data-a="go" data-v="att" data-e="${esc(e2)}">Anwesenheit eintragen</button></div>`
      :`<label class="f" for="wirt">An den Wirt bezahlt, inkl. Trinkgeld (optional)</label><input id="wirt" inputmode="decimal" data-f="wirt" data-e="${esc(e2)}" placeholder="leer = Kassenwart trägt die Ausgabe selbst ein" value="${wirtV[e2]!=null?esc(wirtV[e2]):(mem['fin/wirt_'+e2]?p2(mem['fin/wirt_'+e2].a):'')}">
-     <div class="row"><button class="pri" data-a="close" data-e="${esc(e2)}" data-confirm>Abend abrechnen &amp; abschließen</button></div><p class="note">Bucht je Mitglied ${esc(catTxt)} als offenen Betrag ins Kassenbuch. Gäste bleiben außen vor.${fe.length&&fineE()>0?`<br>Fehlstrafe entschuldigt (${eur(fineE())}): ${nm(fe)}`:''}${fu.length&&fineU()>0?`<br>Unentschuldigt (${eur(fineU())}): ${nm(fu)}`:''}</p>`})()
+     <div class="row"><button class="pri" data-a="close" data-e="${esc(e2)}" data-confirm>Abend abrechnen &amp; abschließen</button></div><p class="note">Bucht je Mitglied ${esc(catTxt)} als offenen Betrag ins Kassenbuch. Gäste bleiben außen vor.${fe.length&&fineE()>0?`<br>Fehlstrafe entschuldigt (${eur(fineE())}): ${nm(fe)}`:''}${(()=>{const cs=(cfg().cats||{s:1}).s,fx=fu.filter(p=>cs&&S[p.id]&&S[p.id].x>0),fo=fu.filter(p=>!fx.includes(p));return (fo.length&&fineU()>0?`<br>Unentschuldigt (${eur(fineU())}): ${nm(fo)}`:'')+(fx.length?`<br>Unentschuldigt, schon als Strafe im Abend: ${nm(fx)}`:'')})()}</p>`})()
    :'<p class="note">Abrechnen und abschließen kann nur der Kassenwart.</p>'}
   ${can.admin()&&e2!==eid?`<h3>Abend löschen</h3><p class="note">Entfernt den Abend mit allen Buchungen und nimmt seine Einträge aus dem Kassenbuch. Nur für Admins.</p><div class="row" style="margin-top:0"><button class="dng" data-a="delev" data-e="${esc(e2)}" data-confirm style="min-height:52px">🗑️ Abend endgültig löschen</button></div>`:''}
   <div id="cpbox"></div>`;
@@ -950,14 +969,14 @@ att(eid,ev,T){
   const w=winners(E);
   const op=openAtt(E,S),fe=fineE(),fu=fineU();
   if(first)return `<p class="step">Schritt 1 von 2</p><p class="note" style="margin-top:4px">Erst die Anwesenheit, dann wird gebucht.${fe>0||fu>0?` Fehlstrafe: entschuldigt ${eur(fe)}, unentschuldigt ${eur(fu)}.`:''} Später Kommende einfach später auf „da“ setzen oder buchen.</p>
-  <div class="grp">${players().map(p=>{const st=attOf(E,p.id,S),bk=!!(S[p.id]&&S[p.id].t>0);
+  <div class="grp">${players().map(p=>{const st=attOf(E,p.id,S),bk=booked(S,p.id);
     const B=(k,l,c)=>`<button class="tg ${c}" data-a="att" data-k="${k}" data-id="${esc(p.id)}" data-e="${esc(e2)}" aria-pressed="${st===k}" ${ro||(bk&&k!=='d')?'disabled':''}>${l}</button>`;
     return `<div class="pts one${!st?' open':''}"><b>${esc(p.name)}${!st?' <small>– offen</small>':''}</b><div class="st">${B('d','da','')}${B('e','entschuldigt','e')}${B('u','unentsch.','u')}</div></div>`}).join('')}</div>
   ${op.length&&!ro?`<div class="row"><button class="sec" data-a="attrest" data-e="${esc(e2)}">Alle übrigen (${op.length}) auf „da“</button></div>`:''}
   <div class="row"><button class="pri" data-a="back">${op.length?'Weiter zum Buchen ('+op.length+' noch offen)':'Weiter zum Buchen'} →</button></div>`;
   return `<p class="note">Wer gebucht hat, ist automatisch <b>da</b>. Für alle anderen wählen: da, entschuldigt${fe>0?' ('+eur(fe)+')':''} oder unentschuldigt${fu>0?' ('+eur(fu)+')':''}. Punkte: eure Wertung des Abends (z. B. Holz).${ro&&!E.closed?' Eintragen können Schriftführer, Kassenwart und Admin.':''}</p>
   ${op.length&&!ro?`<div class="row" style="margin-top:0"><button class="sec" data-a="attrest" data-e="${esc(e2)}">Alle übrigen (${op.length}) auf „da“</button></div>`:''}
-  <div class="grp">${all.map(p=>{const g=isGuest(p.id,E),st=g?(present(E,p.id,S)?'d':''):attOf(E,p.id,S),bk=!!(S[p.id]&&S[p.id].t>0),dis=ro?'disabled':'';
+  <div class="grp">${all.map(p=>{const g=isGuest(p.id,E),st=g?(present(E,p.id,S)?'d':''):attOf(E,p.id,S),bk=booked(S,p.id),dis=ro?'disabled':'';
     const B=(k,l,c)=>`<button class="tg ${c}" data-a="att" data-k="${k}" data-id="${esc(p.id)}" data-e="${esc(e2)}" aria-pressed="${st===k}" ${dis||(bk&&k!=='d'?'disabled':'')}>${l}</button>`;
     return `<div class="pts${!g&&!st?' open':''}"><b>${w.includes(p.id)?'🏆 ':''}${esc(p.n)}${bk?' <small class="note">hat gebucht</small>':!g&&!st?' <small>– offen</small>':''}</b><input inputmode="numeric" aria-label="Punkte ${esc(p.n)}" placeholder="Punkte" value="${(E.pts||{})[p.id]??''}" data-f="pts" data-id="${esc(p.id)}" data-e="${esc(e2)}" ${dis}>
     <div class="st">${B('d','da','')}${g?'':B('e','entschuldigt','e')+B('u','unentsch.','u')}</div></div>`}).join('')}</div>
@@ -1051,9 +1070,9 @@ help(eid,ev,T){
   ${S('start','🚀 Einrichtung (einmalig)',`<ol><li>${SF} <b>Mehr › Spieler &amp; Geburtstage:</b> alle Namen (oder Spitznamen) anlegen, mit ↑↓ in Spielreihenfolge bringen. Geburtstag nur eintragen, wer einverstanden ist.</li><li>${KW} <b>Mehr › Preisliste &amp; Strafenkatalog:</b> Getränke, Essen und Strafen eintragen – von Hand oder per Foto (siehe „📷 Preise per Foto“).</li><li>${KW} <b>Mehr › Club-Einstellungen:</b> Clubname, Monatsbeitrag, Fehlstrafe entschuldigt und unentschuldigt, Anfangsbestand der Kasse und was beim Abrechnen ins Kassenbuch geht.</li><li>${AD} <b>Mehr › Konto &amp; Mitglieder:</b> Mitglieder mit Rolle einladen und jedem seinen Spieler zuordnen.</li></ol><div class="tip">Zahlt jeder Getränke und Essen selbst beim Wirt, in den Club-Einstellungen nur „Strafen“ ins Kassenbuch übernehmen.</div>`)}
   ${S('foto','📷 Preise per Foto einlesen',`<p style="margin:0 0 6px">${KW}</p><p>Die App liest Fotos nicht selbst – das macht die Claude-App, die App übernimmt das Ergebnis.</p><ol><li><b>Mehr › Preisliste › „📷 Preise per Foto einlesen“</b> › „Auftrag kopieren &amp; Claude öffnen“.</li><li>In Claude: Steht der Auftrag nicht schon im Feld, lange tippen › Einfügen. Foto der Speisekarte (oder des Strafenkatalogs) anhängen und senden. Mehrere Seiten gehen auch.</li><li>In Claudes Antwort beim grauen Kasten auf „Kopieren“ tippen, zurück in die App, „📋 Aus Zwischenablage einfügen“.</li><li>Liste prüfen: Name und Preis überschreiben, Kategorie antippen zum Wechseln (Getränk › Essen › Strafe), mit ✓ einzelne Einträge weglassen.</li><li>„… Einträge übernehmen“.</li></ol><p><b>Was schon in der Preisliste steht</b> (gleiche Kategorie, gleicher Name), bekommt den neuen Preis – die Vorschau zeigt „alt → neu“. Wer den alten Preis behalten will, tippt das ✓ der Zeile weg.</p><p><b>Ähnliche Namen</b> (z. B. „Pils 0,3 l“ und „Pils“, „Cola“ und „Coca Cola“, kleine Tippfehler) markiert die Vorschau gelb: „Ja, … aktualisieren“ übernimmt den vorhandenen Namen und ändert nur den Preis, „Nein, neu anlegen“ legt einen zusätzlichen Eintrag an. So entstehen keine doppelten Artikel.</p><div class="tip">Der Import löscht nichts: Was nicht auf dem Foto steht, bleibt. Neue Preise gelten nur für neue Buchungen, frühere Abende ändern sich nicht. Eine abgetippte Liste (eine Zeile pro Eintrag, Preis am Ende) geht genauso.</div>`)}
   ${S('abend','🍺 Am Kegelabend buchen',`<ol><li>${SF} <b>Abend</b> › „Abend vom … starten“ (Name optional, z. B. Weihnachtskegeln).</li><li>${SF} Es folgt sofort <b>„Wer ist da?“</b>: pro Spieler da, entschuldigt oder unentschuldigt – oder „Alle übrigen auf da“. Dann „Weiter zum Buchen“.</li><li>${AL} Namen antippen › Getränk oder Essen › Artikel. Jeder Tipp ist genau eins; die Zahl auf der Kachel zeigt, wie oft schon gebucht.</li><li>${AL} Strafen gehen über den roten Knopf „⚠️ Strafen“ – siehe nächster Abschnitt.</li><li>Nicht in der Liste? „Anderer Artikel / Betrag …“.</li><li>„Fertig“ bringt dich zurück zu allen Spielern.</li></ol><p>Auf dem Abend-Bildschirm stehen nur die Anwesenden. Noch nicht Eingetragene sind rot gestrichelt; oben erinnert „Anwesenheit: … offen“. Abwesende holt „Abwesende anzeigen“ zurück. Wer bucht, gilt automatisch als da.</p><p>Die Kacheln passen sich dem Bildschirm an: Spaltenzahl, Größe und Schrift werden so gewählt, dass alle Spieler (und die Artikel) ohne Scrollen auf den Bildschirm passen – auf dem Handy kompakt, auf dem Tablet groß, auch beim Drehen. Lange Namen werden nicht abgeschnitten. Wer seit dem letzten Abend Geburtstag hatte, steht oben.</p><div class="tip">Vertippt? Unten erscheint 5 Sekunden lang „Rückgängig“. Später korrigiert der Schriftführer: Namen antippen › Übersicht › „−“.</div><p class="note">Mehrere Handys können gleichzeitig buchen. Ohne Netz merkt sich die App alles und gleicht später ab. Fällt die App ganz aus: auf Zettel weiter und später nachbuchen.</p>`)}
-  ${S('strafen','⚠️ Strafen',`<p>${AL} Auf dem Abend-Bildschirm unter den Spielern: roter Knopf <b>„⚠️ Strafen“</b> (zeigt Anzahl und Summe des Abends). Er führt zur eigenen Strafen-Seite:</p><ol><li><b>Wer bekommt eine Strafe?</b> Einen oder mehrere Namen antippen – gewählte sind blau mit ✓. ${SF} „Alle“ wählt alle Anwesenden und Gäste, „Keiner“ hebt die Auswahl auf.</li><li><b>Strafe antippen</b> – jeder Gewählte bekommt eine; die Kachel zeigt z. B. „2× = 1,00 €“. Nicht im Katalog? „Andere Strafe / Betrag …“.</li><li>Die Auswahl bleibt stehen – so gehen mehrere Strafen hintereinander. „Fertig – zurück zum Abend“.</li></ol><p>Die Namenskacheln zeigen die Strafen des Abends pro Person, unten steht „Strafen heute“. Abwesende sind ausgeblendet („Abwesende anzeigen“).</p><div class="tip">Mitglieder sehen sich selbst schon gewählt und können nur sich eine Strafe eintragen. „Rückgängig“ (5 Sekunden) nimmt die Strafe für alle Gewählten zurück; später korrigiert der Schriftführer über Namen › Übersicht › „−“.</div>`)}
+  ${S('strafen','⚠️ Strafen',`<p>${AL} Auf dem Abend-Bildschirm unter den Spielern: roter Knopf <b>„⚠️ Strafen“</b> (zeigt Anzahl und Summe des Abends). Er führt zur eigenen Strafen-Seite:</p><ol><li><b>Wer bekommt eine Strafe?</b> Einen oder mehrere Namen antippen – gewählte sind blau mit ✓. ${SF} „Alle“ wählt alle Anwesenden und Gäste, „Keiner“ hebt die Auswahl auf.</li><li><b>Strafe antippen</b> – jeder Gewählte bekommt eine; die Kachel zeigt z. B. „2× = 1,00 €“. Nicht im Katalog? „Andere Strafe / Betrag …“.</li><li>Die Auswahl bleibt stehen – so gehen mehrere Strafen hintereinander. „Fertig – zurück zum Abend“.</li></ol><p>Die Namenskacheln zeigen die Strafen des Abends pro Person, unten steht „Strafen heute“. Abwesende sind ausgeblendet („Abwesende anzeigen“). Wer als „unentschuldigt“ eingetragen ist, hat die Fehlstrafe schon automatisch – sie zählt in „Heute“ mit und ist über „Abwesende anzeigen“ zu sehen.</p><p>Auf dem Tablet passt die App Spalten und Kachelgröße an, sodass Namen und Strafen ohne Scrollen auf eine Seite passen – auch im Querformat.</p><div class="tip">Mitglieder sehen sich selbst schon gewählt und können nur sich eine Strafe eintragen. „Rückgängig“ (5 Sekunden) nimmt die Strafe für alle Gewählten zurück; später korrigiert der Schriftführer über Namen › Übersicht › „−“.</div>`)}
   ${S('runde','🍻 Runde und Gäste',`<p>${SF} <b>🍻 Runde:</b> alle antippen, die etwas bekommen (oder „Alle“), dann den Artikel – jeder Gewählte bekommt eins. „Rückgängig“ nimmt die ganze Runde zurück. Für Strafen an mehrere gibt es die Strafen-Seite.</p><p>${SF} <b>➕ Gast:</b> Knopf auf dem Abend-Bildschirm, Namen eingeben. Gäste haben einen gestrichelten Rahmen, kommen nicht ins Kassenbuch und bekommen keine Fehlstrafe; die Abendübersicht zeigt, was sie direkt zahlen.</p>`)}
-  ${S('anw','🏆 Anwesenheit und Punkte',`<p style="margin:0 0 6px">${SKA}</p><p>Direkt nach dem Start („Wer ist da?“) und jederzeit über „✅ Anwesend“ auf dem Abend-Bildschirm:</p><ul><li>Wer etwas gebucht hat, ist automatisch <b>da</b>.</li><li>Für alle anderen wählen: <b>da</b>, <b>entschuldigt</b> oder <b>unentschuldigt</b>. „Alle übrigen auf da“ erledigt den Rest mit einem Tipp.</li><li>Punkte pro Person eintragen (eure Wertung, z. B. Holz). Tagessieger ist, wer die meisten hat – oder von Hand wählen.</li><li>Dazu eine Notiz zum Abend.</li></ul><div class="tip">Fehlstrafe: „entschuldigt“ und „unentschuldigt“ kosten die Beträge aus den Club-Einstellungen (z. B. 5 € und 20 €). Wer „da“ ist, zahlt nichts. Solange jemand offen ist, lässt sich der Abend nicht abrechnen.</div>`)}
+  ${S('anw','🏆 Anwesenheit und Punkte',`<p style="margin:0 0 6px">${SKA}</p><p>Direkt nach dem Start („Wer ist da?“) und jederzeit über „✅ Anwesend“ auf dem Abend-Bildschirm:</p><ul><li>Wer etwas gebucht hat, ist automatisch <b>da</b>.</li><li>Für alle anderen wählen: <b>da</b>, <b>entschuldigt</b> oder <b>unentschuldigt</b>. „Alle übrigen auf da“ erledigt den Rest mit einem Tipp.</li><li>Punkte pro Person eintragen (eure Wertung, z. B. Holz). Tagessieger ist, wer die meisten hat – oder von Hand wählen.</li><li>Dazu eine Notiz zum Abend.</li></ul><div class="tip">Fehlstrafe: „entschuldigt“ und „unentschuldigt“ kosten die Beträge aus den Club-Einstellungen (z. B. 5 € und 20 €). Wer „da“ ist, zahlt nichts. Solange jemand offen ist, lässt sich der Abend nicht abrechnen.</div><p><b>Unentschuldigt</b> wird sofort als Strafe „Unentschuldigt gefehlt“ in den Abend gebucht (Hinweis unten am Bildschirm) und erscheint auf der Strafen-Seite und in der Abendübersicht. Wird der Eintrag auf „da“ oder „entschuldigt“ geändert oder bucht die Person doch noch etwas, fällt die Strafe wieder weg. <b>Entschuldigt</b> wird erst beim Abrechnen gebucht.</p><p class="note">Trägt der Kassenwart „unentschuldigt“ ein, wird die Strafe wie bisher erst beim Abrechnen gebucht – er darf nicht für andere buchen.</p>`)}
   ${S('abrechnen','🧾 Abend abrechnen',`<p style="margin:0 0 6px">${KW}</p><ol><li><b>Abend › Abendübersicht</b> prüfen. Zeile antippen zeigt die Details eines Spielers; „💬 WhatsApp“ kopiert die Zusammenfassung für die Gruppe.</li><li>Ist bei jemandem die Anwesenheit noch offen, nennt die Übersicht die Namen – „Anwesenheit eintragen“ antippen und klären.</li><li>Optional <b>„An den Wirt bezahlt, inkl. Trinkgeld“</b> eintragen – das wird als Ausgabe gebucht und senkt den Kassenstand. Leer lassen, wenn du die Ausgabe später selbst einträgst.</li><li>Unter dem Knopf steht, wer welche Fehlstrafe bekommt. „Abend abrechnen &amp; abschließen“ zweimal antippen.</li></ol><p>Danach steht pro Mitglied der Betrag des Abends als offener Posten im Kassenbuch, dazu die Fehlstrafen.</p><div class="tip">Fehler bemerkt? „Abend wieder öffnen“, korrigieren und neu abrechnen – die alten Kassenbuchungen werden ersetzt, die Wirtsrechnung steht schon im Feld.</div>`)}
   ${S('kasse','💶 Kasse und Zahlungen',`<p>${AL} Die <b>Kasse</b> zeigt oben deinen eigenen Stand, dann Kassenstand, was insgesamt offen ist, Einnahmen und Ausgaben des Jahres, den Stand jedes Mitglieds und das Kassenbuch. Rot = offen, grün = Guthaben oder ausgeglichen.</p><p>${KW} <b>Zahlung erfassen:</b> unter „Stand je Mitglied“ den Namen antippen. Mitglied und offener Betrag sind schon eingetragen – zahlt jemand weniger, Betrag einfach überschreiben, der Rest bleibt offen.</p><p>${KW} <b>Buchungsarten:</b></p><ul><li><b>Zahlung:</b> Mitglied hat bezahlt – offener Betrag sinkt, Kassenstand steigt.</li><li><b>Gutschrift:</b> Mitglied bekommt etwas erlassen, ohne Geldfluss.</li><li><b>Belastung:</b> Mitglied schuldet etwas (z. B. Ausflug, Trikot).</li><li><b>Einnahme / Ausgabe Kasse:</b> keinem Mitglied zugeordnet (z. B. Spende, Wirtsrechnung, Bahnmiete).</li></ul><p>${KW} <b>Monatsbeitrag:</b> Ist einer eingestellt, erscheint in der Kasse jeden Monat „Beitrag … buchen“.</p><div class="tip">Das ✕ im Kassenbuch löscht eine Buchung (zweimal tippen, danach kurz „Rückgängig“). Zum Korrigieren: löschen und neu erfassen. Entfernte Spieler mit offenem Betrag bleiben in der Liste, bis alles bezahlt ist.</div>`)}
   ${S('frueher','📖 Frühere Abende',`<p>${AL} <b>Mehr › Frühere Abende</b> zeigt alle Abende mit Summe; ✓ heißt abgerechnet. Antippen öffnet die Abendübersicht.</p><p>${SF} Einen laufenden Abend ohne Abrechnung beenden: <b>Mehr › Abend &amp; Datensicherung › „Abend beenden“</b>. Der Kassenwart kann ihn später abrechnen.</p><p>${AD} <b>Abend löschen:</b> früheren Abend öffnen › ganz unten „🗑️ Abend endgültig löschen“. Die App fragt nach und nennt, was verschwindet: alle Buchungen des Abends und seine Einträge im Kassenbuch (Abrechnung, Fehlstrafen, Wirtsrechnung). Nicht rückgängig zu machen – gedacht für Test- und Fehlabende.</p>`)}

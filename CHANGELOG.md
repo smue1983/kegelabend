@@ -1,5 +1,12 @@
 # Änderungen
 
+## 1.9.1 – 2026-12-19
+
+- **Unentschuldigt = Strafe sofort gebucht:** Wird jemand bei der Anwesenheit als „unentschuldigt“ eingetragen, bucht die App sofort die Strafe „Unentschuldigt gefehlt“ (Betrag aus den Club-Einstellungen, z. B. 20 €) in den Abend – mit Hinweis unten am Bildschirm. Sie erscheint auf der Strafen-Seite, in der Abendübersicht und in der WhatsApp-Zusammenfassung. Zurück auf „da“ oder „entschuldigt“ entfernt sie wieder; bucht die Person doch noch etwas, zählt sie nicht. Beim Abrechnen wird sie nicht doppelt berechnet. „Entschuldigt“ wird weiterhin erst beim Abrechnen gebucht.
+- Trägt der Kassenwart „unentschuldigt“ ein (er darf nicht für andere buchen), bleibt es beim Buchen der Fehlstrafe beim Abrechnen.
+- **Strafen-Seite adaptiv:** Namen und Strafen teilen sich den Platz; auf dem Tablet passen beide Raster ohne Scrollen auf eine Seite, auch im Querformat. Kompaktere Kopfzeilen („1. Wer? (n gewählt)“ mit Alle/Keiner, „2. Strafe antippen“ mit „Heute n× · Betrag“), „Andere Strafe“ und „Fertig“ nebeneinander.
+- Anleitung ergänzt.
+
 ## 1.9.0 – 2026-12-19
 
 - **Adaptives Raster für Tablets und große Bildschirme:** Auf „Wer bestellt?“, der Strafen-Seite und bei der Artikelwahl (Getränke, Essen) wählt die App Spaltenzahl, Kachelgröße und Schrift passend zum freien Platz – alle Kacheln ohne Scrollen, auf dem Tablet groß (mit Namenskreis), auf dem Handy kompakt, neu berechnet beim Drehen. Die Schrift richtet sich auch nach dem längsten Namen, damit nichts abgeschnitten wird. Passt es nicht ohne Scrollen, bleibt das bisherige Raster.
