@@ -1,5 +1,11 @@
 # Änderungen
 
+## 1.8.1 – 2026-12-19
+
+- **Strafen für mehrere auf einmal:** Auf der Strafen-Seite werden Namen jetzt an- und abgewählt (✓, blau), mit den Knöpfen „Alle“ und „Keiner“. Darunter die Strafe antippen – jeder Gewählte bekommt eine; der Preis zeigt „2× = …“. Ein „Rückgängig“ nimmt die Strafe für alle Gewählten zurück. Auch „Andere Strafe / Betrag …“ gilt für alle Gewählten.
+- Die Auswahl bleibt stehen, bis sie geändert wird. Mitglieder sehen nur sich selbst vorausgewählt; „Alle“ und „Keiner“ gibt es für Schriftführer und Admin. „Alle“ wählt die Anwesenden (und Gäste), nicht die ausgeblendeten Abwesenden.
+- Gewählte Kacheln sind besser lesbar (weiße Schrift), auch bei der Runde.
+
 ## 1.8.0 – 2026-12-19
 
 - **Strafen auf eigener Seite:** Auf „Wer bestellt?“ gibt es den roten Knopf „⚠️ Strafen“ (mit Anzahl und Betrag des Abends). Er führt zur Seite „Strafen“ mit allen anwesenden Spielern und ihren Strafen des Abends; Name antippen › Strafe antippen › „Fertig – zurück zu den Strafen“. Unten steht die Summe der Strafen heute.
