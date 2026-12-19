@@ -1,5 +1,9 @@
 # Änderungen
 
+## 1.14.1 – 2026-12-19
+
+- **Bilder-Reihenfolge per Nummer:** Beim Sortieren steht vor jedem Namen ein Zahlenfeld mit seinem Platz. Platz eintippen (z. B. 1 = ganz oben an der Tafel), die anderen rücken nach; zu große Zahlen setzen ans Ende. Die Pfeile ↑↓ bleiben.
+
 ## 1.14.0 – 2026-12-19
 
 - **Bilder: Reihenfolge wie an der Tafel.** Neuer Knopf „↕ Reihenfolge wie an der Tafel“ unter der Tabelle: Namen mit ↑↓ sortieren. Tabelle und Zahlenfeld (Weiterspringen) folgen dieser Reihenfolge; sie wird im Abend gespeichert, der nächste Abend übernimmt sie automatisch, „Zurücksetzen“ stellt die Spielerreihenfolge wieder her.
