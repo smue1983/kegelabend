@@ -1,5 +1,11 @@
 # Änderungen
 
+## 1.6.1 – 2026-12-19
+
+- **Fehlstrafe nur für Fehlende:** Bisher bekam beim Abrechnen jeder ohne Buchung und ohne „da“ die Fehlstrafe – auch wer anwesend war. Jetzt wählt man auf „🏆 Punkte“ für jeden ohne Buchung **da**, **entschuldigt** oder **unentschuldigt** („Alle übrigen auf da“ mit einem Tipp). Solange jemand offen ist, lässt sich der Abend nicht abrechnen; die Abendübersicht nennt die Namen und zeigt vor dem Abrechnen, wer welche Fehlstrafe bekommt.
+- **Zwei Fehlstrafen** in den Club-Einstellungen: entschuldigt (z. B. 5 €) und unentschuldigt (z. B. 20 €). Ohne Eintrag gilt für unentschuldigt derselbe Betrag.
+- Der **Kassenwart** kann jetzt auch Anwesenheit und Punkte eintragen, damit er nicht auf den Schriftführer warten muss.
+
 ## 1.6.0 – 2026-12-18
 
 - **Preise per Foto einlesen (über die Claude-App):** Mehr › Preisliste › „📷 Preise per Foto einlesen“. Die App kopiert einen fertigen Auftrag und öffnet Claude; dort das Foto der Speisekarte (oder des Strafenkatalogs) anhängen. Die Antwort kopieren, in der App einfügen, Liste prüfen (Name, Preis, Kategorie, einzelne Einträge weglassen) und übernehmen. Vorhandene Einträge bekommen den neuen Preis, die Vorschau zeigt alt → neu. Funktioniert auch mit abgetippten Listen.

@@ -147,7 +147,10 @@ label.f{display:block;font-size:14px;color:var(--mut);margin:12px 0 4px}
 .opt i{position:absolute;inset:0 auto 0 0;background:var(--soft);z-index:0}
 .opt span{position:relative;z-index:1;display:flex;justify-content:space-between;gap:8px;font-weight:600}
 .opt[aria-pressed=true]{border-color:var(--wal);box-shadow:inset 0 0 0 2px var(--wal)}
-.pts{display:grid;grid-template-columns:minmax(0,1fr) auto 84px;gap:8px;align-items:center;padding:8px 0;border-top:1px solid var(--line)}
+.pts{display:grid;grid-template-columns:minmax(0,1fr) 84px;gap:8px;align-items:center;padding:8px 0;border-top:1px solid var(--line)}
+.pts .st{grid-column:1/3;display:flex;gap:6px}.pts .st>*{flex:1 1 0;min-width:0;padding:0 4px;white-space:nowrap;font-size:15px;min-height:40px}.pts .st>.e{flex-grow:1.4}
+.tg.e[aria-pressed=true]{background:var(--amb,#d9a400);border-color:var(--amb,#d9a400)}.tg.u[aria-pressed=true]{background:var(--red);border-color:var(--red)}
+.pts.open b{color:var(--red)}
 .pts:first-child{border-top:0}
 .tg{min-height:44px;padding:0 12px;font-weight:600;border:2px solid var(--line);background:var(--bg);color:var(--mut)}
 .tg[aria-pressed=true]{background:var(--ok);border-color:var(--ok);color:#fff}
@@ -192,7 +195,7 @@ const ROLES={admin:'Admin',kasse:'Kassenwart',schrift:'Schriftführer',mitglied:
 const UNDO_MS=5000;
 
 /* ---------- Speicher: sofort lokal, im Club zusätzlich per Firebase ---------- */
-const APP_VERSION='1.6.0';
+const APP_VERSION='1.6.1';
 const LS='kegelabend.v1';
 let mem={},storeOk=true,dev='',club='',pend={},uid='',acct=false;
 try{const o=JSON.parse(localStorage.getItem(LS)||'{}');mem=o.mem||{};dev=o.dev||'';club=o.club||'';pend=o.pend||{};uid=o.uid||'';acct=!!o.acct}catch(e){storeOk=false}
@@ -401,7 +404,10 @@ function liveSum(eid){
 }
 const evLoaded=eid=>!fs||!!loadedC['evs/'+eid+'/b'];
 const evSum=ev=>ev.closed&&ev.sum?ev.sum:(evLoaded(ev.id)&&(ev.id===curId()||ev.id===vE)?liveSum(ev.id):(ev.sum||liveSum(ev.id)));
-const present=(ev,pid,S)=>{S=S||evSum(ev);return !!((ev.att||{})[pid]||(S[pid]&&S[pid].t>0))};
+const present=(ev,pid,S)=>{S=S||evSum(ev);const a=(ev.att||{})[pid];return a===1||a===true||!!(S[pid]&&S[pid].t>0)};
+const attOf=(ev,pid,S)=>present(ev,pid,S)?'d':({e:'e',u:'u'})[(ev.att||{})[pid]]||'';
+const fineE=()=>r2(+cfg().absent||0),fineU=()=>{const C=cfg();return r2(C.absentU!=null&&C.absentU!==''?+C.absentU||0:+C.absent||0)};
+const openAtt=(E,S)=>players().filter(p=>!attOf(E,p.id,S));
 function winners(ev){
   if(ev.win)return[ev.win];
   const pts=ev.pts||{};let mx=0;for(const k in pts)mx=Math.max(mx,+pts[k]||0);
@@ -451,6 +457,7 @@ function closeEv(eid){
   const E=mem['evs/'+eid];if(!E||!can.kasse())return;
   if(!evLoaded(eid)){toast('Buchungen werden noch geladen – bitte gleich nochmal.');return}
   const C=cfg(),cats=C.cats||{g:1,e:1,s:1},S=liveSum(eid);
+  const op=openAtt(E,S);if(op.length){toast('Erst Anwesenheit eintragen: '+op.map(p=>p.name).join(', '));return}
   const att={...(E.att||{})};Object.keys(S).forEach(p=>{if(S[p].t>0)att[p]=1});
   const ids=new Set([...players().map(p=>p.id),...Object.keys(S)]);
   let n=0;
@@ -459,7 +466,8 @@ function closeEv(eid){
     const o=S[pid],a=o?r2((cats.g?o.gs:0)+(cats.e?o.e:0)+(cats.s?o.s:0)):0,k='fin/ev_'+eid+'_'+pid;
     if(a>0){put(k,{k:'ch',pid,a,d:E.date,txt:'Kegelabend '+fdate(E.date),eid,src:'ev'});n++}else if(mem[k])put(k,null);
     const pl=mem['players/'+pid],ka='fin/abs_'+eid+'_'+pid;
-    if(pl&&!pl.off&&!att[pid]&&(+C.absent>0)){put(ka,{k:'ch',pid,a:r2(+C.absent),d:E.date,txt:'Fehlstrafe '+fdate(E.date),eid,src:'abs'});n++}else if(mem[ka])put(ka,null);
+    const st=att[pid],fa=st==='u'?fineU():st==='e'?fineE():0;
+    if(pl&&!pl.off&&fa>0){put(ka,{k:'ch',pid,a:fa,d:E.date,txt:(st==='u'?'Unentschuldigt gefehlt ':'Gefehlt (entschuldigt) ')+fdate(E.date),eid,src:'abs'});n++}else if(mem[ka])put(ka,null);
   }
   put('evs/'+eid,{...E,att,sum:S,closed:true});
   if(curId()===eid)put('meta/cur',{eid:''});
@@ -473,7 +481,7 @@ function reopenEv(eid){
 }
 function addDays(s,n){const d=new Date(s+'T12:00');d.setDate(d.getDate()+n);return d.toISOString().slice(0,10)}
 function addMonths(s,n){const[y,m,dd]=s.split('-').map(Number);const d=new Date(Date.UTC(y,m-1+n,1));const last=new Date(Date.UTC(d.getUTCFullYear(),d.getUTCMonth()+1,0)).getUTCDate();d.setUTCDate(Math.min(dd,last));return d.toISOString().slice(0,10)}
-const evPatch=(e2,f)=>{const E=mem['evs/'+e2];if(!E||!can.evs())return;const n=f({...E});if(n)put('evs/'+e2,n)};
+const evPatch=(e2,f)=>{const E=mem['evs/'+e2];if(!E||!(can.evs()||can.kasse()))return;const n=f({...E});if(n)put('evs/'+e2,n)};
 function readF(){if(!fForm)return;const g=id=>$(id);if(g('#fp'))fForm.pid=g('#fp').value;if(g('#fa')){const a=num(g('#fa').value);fForm.a=isNaN(a)?null:a}if(g('#fd'))fForm.d=g('#fd').value;if(g('#ft'))fForm.txt=g('#ft').value.trim()}
 const blur=()=>{document.activeElement&&document.activeElement.blur&&document.activeElement.blur()};
 const A2={
@@ -489,7 +497,10 @@ const A2={
   madd(b){const m=mem['menu/'+b.dataset.id];if(!m||!v.sel.length||!can.evs())return;const done=v.sel.map(pid=>addItem(pid,{n:m.n,p:m.p,c:m.c},true)).filter(Boolean);
     try{navigator.vibrate&&navigator.vibrate(30)}catch(x){}
     toast(m.n+' für '+done.length+' gebucht',()=>done.forEach(p=>put(p,null)))},
-  att(b){const pid=b.dataset.id;evPatch(b.dataset.e,E=>{const a={...(E.att||{})},S=evSum({...E,id:b.dataset.e});if(present(E,pid,S)&&a[pid])delete a[pid];else if(!present(E,pid,S))a[pid]=1;else{toast('Hat heute gebucht und zählt deshalb als anwesend.');return null}return{...E,att:a}})},
+  att(b){const pid=b.dataset.id,k=b.dataset.k;evPatch(b.dataset.e,E=>{const a={...(E.att||{})},S=evSum({...E,id:b.dataset.e});
+    if(S[pid]&&S[pid].t>0){toast('Hat heute gebucht und zählt deshalb als anwesend.');return null}
+    const val={d:1,e:'e',u:'u'}[k],cur=a[pid]===true?1:a[pid];if(cur===val)delete a[pid];else a[pid]=val;return{...E,att:a}})},
+  attrest(b){evPatch(b.dataset.e,E=>{const a={...(E.att||{})},S=evSum({...E,id:b.dataset.e});for(const p of openAtt(E,S))a[p.id]=1;return{...E,att:a}})},
   close(b){const e=b.dataset.e;vE=e;v={...v,e};closeEv(e)},
   reopen(b){reopenEv(b.dataset.e)},
   /* Kasse */
@@ -668,7 +679,10 @@ sum(eid,ev,T){
   ${E.note?`<div class="card"><b>Notiz</b><p style="margin:4px 0 0;white-space:pre-wrap">${esc(E.note)}</p></div>`:''}
   <div class="row"><button class="sec" data-a="go" data-v="att" data-e="${esc(e2)}">🏆 Punkte</button><button class="sec" data-a="copy">💬 WhatsApp</button></div>
   ${E.closed?`<p class="note"><span class="badge">✓ abgerechnet</span> Die Beträge stehen im Kassenbuch.</p>${can.kasse()?`<div class="row"><button class="dng" data-a="reopen" data-e="${esc(e2)}" data-confirm style="min-height:56px">Abend wieder öffnen</button></div>`:''}`
-   :can.kasse()?`<div class="row"><button class="pri" data-a="close" data-e="${esc(e2)}" data-confirm>Abend abrechnen &amp; abschließen</button></div><p class="note">Bucht je Mitglied ${esc(catTxt)}${+C.absent>0?' und '+eur(C.absent)+' Fehlstrafe für Abwesende':''} als offenen Betrag ins Kassenbuch. Gäste bleiben außen vor.</p>`
+   :can.kasse()?(()=>{const S=liveSum(e2),op=openAtt(E,S),fe=players().filter(p=>attOf(E,p.id,S)==='e'),fu=players().filter(p=>attOf(E,p.id,S)==='u');
+     const nm=a=>a.map(p=>esc(p.name)).join(', ');
+     return op.length?`<div class="card"><b>Vor dem Abrechnen: Anwesenheit klären</b><p class="note" style="margin:4px 0 8px">Ohne Buchung und ohne Eintrag: ${nm(op)}</p><button class="pri" style="width:100%" data-a="go" data-v="att" data-e="${esc(e2)}">Anwesenheit eintragen</button></div>`
+     :`<div class="row"><button class="pri" data-a="close" data-e="${esc(e2)}" data-confirm>Abend abrechnen &amp; abschließen</button></div><p class="note">Bucht je Mitglied ${esc(catTxt)} als offenen Betrag ins Kassenbuch. Gäste bleiben außen vor.${fe.length&&fineE()>0?`<br>Fehlstrafe entschuldigt (${eur(fineE())}): ${nm(fe)}`:''}${fu.length&&fineU()>0?`<br>Unentschuldigt (${eur(fineU())}): ${nm(fu)}`:''}</p>`})()
    :'<p class="note">Abrechnen und abschließen kann nur der Kassenwart.</p>'}
   <div id="cpbox"></div>`;
 },
@@ -814,11 +828,16 @@ multi(eid,ev,T){
 att(eid,ev,T){
   const e2=v.e||eid,E=mem['evs/'+e2];T('Anwesenheit & Punkte');
   if(!E)return '<div class="empty">Kein Abend aktiv.</div>';
-  const ro=!can.evs()||(E.closed&&!can.admin()),S=evSum({...E,id:e2});
+  const ro=!(can.evs()||can.kasse())||(E.closed&&!can.admin()),S=evSum({...E,id:e2});
   const all=[...players().map(p=>({id:p.id,n:p.name})),...(E.guests||[]).map(g=>({id:g.id,n:g.name+' (Gast)'}))];
   const w=winners(E);
-  return `<p class="note">Wer gebucht hat, gilt automatisch als anwesend. Punkte: eure Wertung des Abends (z. B. Holz).${ro&&!E.closed?' Eintragen können Schriftführer und Admin.':''}</p>
-  <div class="grp">${all.map(p=>{const pr=present(E,p.id,S);return `<div class="pts"><b>${w.includes(p.id)?'🏆 ':''}${esc(p.n)}</b><button class="tg" data-a="att" data-id="${esc(p.id)}" data-e="${esc(e2)}" aria-pressed="${pr}" ${ro?'disabled':''}>${pr?'da':'fehlt'}</button><input inputmode="numeric" aria-label="Punkte ${esc(p.n)}" placeholder="Punkte" value="${(E.pts||{})[p.id]??''}" data-f="pts" data-id="${esc(p.id)}" data-e="${esc(e2)}" ${ro?'disabled':''}></div>`}).join('')}</div>
+  const op=openAtt(E,S),fe=fineE(),fu=fineU();
+  return `<p class="note">Wer gebucht hat, ist automatisch <b>da</b>. Für alle anderen wählen: da, entschuldigt${fe>0?' ('+eur(fe)+')':''} oder unentschuldigt${fu>0?' ('+eur(fu)+')':''}. Punkte: eure Wertung des Abends (z. B. Holz).${ro&&!E.closed?' Eintragen können Schriftführer, Kassenwart und Admin.':''}</p>
+  ${op.length&&!ro?`<div class="row" style="margin-top:0"><button class="sec" data-a="attrest" data-e="${esc(e2)}">Alle übrigen (${op.length}) auf „da“</button></div>`:''}
+  <div class="grp">${all.map(p=>{const g=isGuest(p.id,E),st=g?(present(E,p.id,S)?'d':''):attOf(E,p.id,S),bk=!!(S[p.id]&&S[p.id].t>0),dis=ro?'disabled':'';
+    const B=(k,l,c)=>`<button class="tg ${c}" data-a="att" data-k="${k}" data-id="${esc(p.id)}" data-e="${esc(e2)}" aria-pressed="${st===k}" ${dis||(bk&&k!=='d'?'disabled':'')}>${l}</button>`;
+    return `<div class="pts${!g&&!st?' open':''}"><b>${w.includes(p.id)?'🏆 ':''}${esc(p.n)}${bk?' <small class="note">hat gebucht</small>':!g&&!st?' <small>– offen</small>':''}</b><input inputmode="numeric" aria-label="Punkte ${esc(p.n)}" placeholder="Punkte" value="${(E.pts||{})[p.id]??''}" data-f="pts" data-id="${esc(p.id)}" data-e="${esc(e2)}" ${dis}>
+    <div class="st">${B('d','da','')}${g?'':B('e','entschuldigt','e')+B('u','unentsch.','u')}</div></div>`}).join('')}</div>
   <label class="f" for="win">Tagessieger</label><select id="win" data-f="win" data-e="${esc(e2)}" ${ro?'disabled':''}>${opt('','automatisch: meiste Punkte',E.win||'')}${all.map(p=>opt(p.id,p.n,E.win||'')).join('')}</select>
   <label class="f" for="evnote">Notiz zum Abend</label><textarea class="n" id="evnote" data-f="evnote" data-e="${esc(e2)}" placeholder="z. B. Spiele, Besonderheiten" ${ro?'disabled':''}>${esc(E.note||'')}</textarea>
   <div class="row"><button class="pri" data-a="back">Fertig</button></div>`;
@@ -863,7 +882,9 @@ cfg(eid,ev,T){
   return `<label class="f" for="cn">Name des Clubs</label><input id="cn" data-f="cfg" data-k="name" value="${esc(C.name||'')}" placeholder="Kegelclub">
   <label class="f" for="cf">Monatsbeitrag je Mitglied in €</label><input id="cf" inputmode="decimal" data-f="cfgn" data-k="fee" value="${C.fee?p2(C.fee):''}" placeholder="0,00">
   <p class="note">Wird nicht automatisch gebucht: In der Kasse erscheint jeden Monat ein Knopf „Beitrag buchen“.</p>
-  <label class="f" for="ca">Fehlstrafe bei Abwesenheit in €</label><input id="ca" inputmode="decimal" data-f="cfgn" data-k="absent" value="${C.absent?p2(C.absent):''}" placeholder="0,00">
+  <label class="f" for="ca">Fehlstrafe, entschuldigt gefehlt, in €</label><input id="ca" inputmode="decimal" data-f="cfgn" data-k="absent" value="${C.absent?p2(C.absent):''}" placeholder="0,00">
+  <label class="f" for="cu">Fehlstrafe, unentschuldigt gefehlt, in €</label><input id="cu" inputmode="decimal" data-f="cfgn" data-k="absentU" value="${C.absentU!=null&&C.absentU!==''?p2(C.absentU):''}" placeholder="${C.absent?p2(C.absent)+' (wie entschuldigt)':'0,00'}">
+  <p class="note">Gebucht wird beim Abrechnen nur, wer auf der Anwesenheitsseite als „entschuldigt“ oder „unentschuldigt“ eingetragen ist.</p>
   <label class="f" for="cs">Anfangsbestand der Kasse in €</label><input id="cs" inputmode="decimal" data-f="cfgn" data-k="start" value="${C.start?p2(C.start):''}" placeholder="0,00">
   <h3>Beim Abrechnen ins Kassenbuch übernehmen</h3>
   <div class="seg">${['g','e','s'].map(c=>`<button data-a="cat" data-c="${c}" aria-pressed="${!!cats[c]}">${cats[c]?'✓ ':''}${CAT[c].pl}</button>`).join('')}</div>
@@ -905,7 +926,7 @@ help(eid,ev,T){
   ${S('rechte','👥 Rollen und Rechte',`<ul><li><b>Mitglied:</b> bucht für sich selbst, sagt Termine zu oder ab, stimmt ab und sieht alles andere.</li><li><b>Schriftführer:</b> bucht und korrigiert für alle, startet Abende, trägt Gäste, Anwesenheit und Punkte ein, legt Termine und Umfragen an, pflegt die Spieler.</li><li><b>Kassenwart:</b> pflegt Preise, rechnet Abende ab, bucht Zahlungen und Beiträge.</li><li><b>Admin:</b> darf alles und lädt Mitglieder ein.</li></ul><div class="tip">Deine Rolle steht unter <b>Mehr</b>. Die Datenbank prüft die Rechte selbst.</div>`)}
   ${S('start','🚀 Einrichtung (einmalig)',`<ol><li>${SF} <b>Mehr › Spieler &amp; Geburtstage:</b> alle Namen anlegen, in Sitz- oder Spielreihenfolge. Geburtstag optional.</li><li>${KW} <b>Mehr › Preisliste:</b> Getränke, Essen und den Strafenkatalog eintragen – von Hand oder mit „📷 Preise per Foto einlesen“ über die Claude-App („Typische Strafen vorschlagen“ hilft auch).</li><li>${KW} <b>Mehr › Club-Einstellungen:</b> Clubname, Monatsbeitrag, Fehlstrafe, Anfangsbestand und was beim Abrechnen ins Kassenbuch geht.</li><li>${AD} <b>Mehr › Konto &amp; Mitglieder:</b> Mitglieder mit Rolle und Spieler einladen.</li></ol><div class="tip">Zahlt jeder Getränke und Essen selbst beim Wirt, nur „Strafen“ ins Kassenbuch übernehmen.</div>`)}
   ${S('abend','🍺 Am Kegelabend buchen',`<ol><li>${SF} <b>Abend</b> › „Abend vom … starten“.</li><li>${AL} Den Namen antippen, dann Getränk, Essen oder Strafe, dann den Artikel. Jeder Tipp ist genau eins.</li><li>Nicht in der Liste? „Anderer Artikel / Betrag …“.</li><li>„Fertig“ bringt dich zurück zu allen.</li></ol><div class="tip">Vertippt? Unten erscheint 5 Sekunden lang „Rückgängig“. Später korrigiert der Schriftführer in der Übersicht des Spielers mit „−“.</div><p class="note">Mehrere Handys können gleichzeitig buchen. Ohne Netz merkt sich die App alles und gleicht später ab.</p>`)}
-  ${S('runde','🍻 Runde, Gäste, Anwesenheit',`<p>${SF} <b>🍻 Runde:</b> alle antippen, die etwas bekommen, dann den Artikel – jeder Gewählte bekommt eins. „Rückgängig“ nimmt die ganze Runde zurück.</p><p>${SF} <b>➕ Gast:</b> Knopf auf dem Abend-Bildschirm, Namen eingeben. Gäste kommen nicht ins Kassenbuch; die Abendübersicht zeigt, was sie direkt zahlen.</p><p>${SF} <b>🏆 Punkte</b> (Anwesenheit &amp; Punkte): Wer gebucht hat, ist automatisch da. Punkte pro Person eintragen; Tagessieger ist, wer die meisten hat (oder von Hand wählen). Dazu eine Notiz zum Abend.</p>`)}
+  ${S('runde','🍻 Runde, Gäste, Anwesenheit',`<p>${SF} <b>🍻 Runde:</b> alle antippen, die etwas bekommen, dann den Artikel – jeder Gewählte bekommt eins. „Rückgängig“ nimmt die ganze Runde zurück.</p><p>${SF} <b>➕ Gast:</b> Knopf auf dem Abend-Bildschirm, Namen eingeben. Gäste kommen nicht ins Kassenbuch; die Abendübersicht zeigt, was sie direkt zahlen.</p><p>${SF} <b>🏆 Punkte</b> (Anwesenheit &amp; Punkte): Wer gebucht hat, ist automatisch da. Für alle anderen „da“, „entschuldigt“ oder „unentschuldigt“ wählen – erst dann lässt sich der Abend abrechnen; die Fehlstrafen stehen in den Club-Einstellungen. Punkte pro Person eintragen; Tagessieger ist, wer die meisten hat (oder von Hand wählen). Dazu eine Notiz zum Abend.</p>`)}
   ${S('abrechnen','🧾 Abend abrechnen',`<div class="who">${KW}</div><ol><li><b>Abend</b> › „Abendübersicht“ prüfen. „Als Text kopieren“ erzeugt die Zusammenfassung für WhatsApp.</li><li>„Abend abrechnen &amp; abschließen“ antippen und bestätigen.</li></ol><p>Danach steht pro Mitglied der Betrag als offener Posten im Kassenbuch. Wer gefehlt hat, bekommt die eingestellte Fehlstrafe.</p><div class="tip">Fehler bemerkt? „Abend wieder öffnen“, korrigieren und neu abrechnen. Die alten Kassenbuchungen werden dabei ersetzt.</div>`)}
   ${S('kasse','💶 Kasse und Zahlungen',`<p>${AL} Die <b>Kasse</b> zeigt Kassenstand, was insgesamt offen ist, Einnahmen und Ausgaben des Jahres, den Stand jedes Mitglieds und das Kassenbuch. Oben steht dein eigener Stand.</p><p>${KW} <b>Buchungsarten:</b> Zahlung (Mitglied hat bezahlt), Gutschrift (ohne Geldfluss), Belastung (Mitglied schuldet etwas, z. B. Ausflug), Einnahme/Ausgabe Kasse (keinem Mitglied zugeordnet, z. B. Bahnmiete).</p><p>${KW} <b>Monatsbeitrag:</b> Ist einer eingestellt, erscheint in der Kasse jeden Monat „Beitrag … buchen“.</p><div class="tip">Rot = offen, grün = Guthaben oder ausgeglichen.</div>`)}
   ${S('termine','📅 Termine, Geburtstage, Umfragen',`<p>${SF} <b>Termine anlegen</b>, auch als Serie (z. B. alle 2 Wochen).</p><p>${AL} <b>Zu- oder absagen:</b> „Zusage“, „Vielleicht“ oder „Absage“ tippen; nochmal tippen nimmt die Antwort zurück.</p><p>Geburtstage der nächsten 60 Tage stehen unter den Terminen. Wer seit dem letzten Abend Geburtstag hatte, steht am Abend oben – Zeit für eine Runde.</p><p>${SF} <b>Umfragen</b> starten unter Mehr; ${AL} stimmen mit einem Tipp ab (eine Stimme pro Konto, bis zum Beenden änderbar).</p>`)}
