@@ -1,5 +1,12 @@
 # Änderungen
 
+## 1.7.0 – 2026-12-19
+
+- **Anwesenheit als erster Schritt:** Nach „Abend starten“ erscheint sofort „Wer ist da?“ (Schritt 1 von 2) mit da / entschuldigt / unentschuldigt pro Spieler und „Alle übrigen auf da“, ohne Punkte-Felder. „Weiter zum Buchen“ führt zu den Kacheln.
+- **Abend-Bildschirm zeigt nur Anwesende:** Entschuldigt und unentschuldigt Fehlende sind ausgeblendet („Abwesende anzeigen (n)“ holt sie zurück), noch nicht Eingetragene sind rot gestrichelt. Das eigene Feld bleibt immer sichtbar. Wer bucht, gilt automatisch als da.
+- Hinweis oben „Anwesenheit: n offen“ mit „Eintragen“ für Schriftführer, Kassenwart und Admin; der Knopf „🏆 Punkte“ heißt jetzt „✅ Anwesend“.
+- Anleitung ergänzt.
+
 ## 1.6.6 – 2026-12-19
 
 Sicherheitsprüfung, Ergebnisse umgesetzt. **Neue `firestore.rules` in der Firebase-Konsole einspielen** – die App läuft auch mit den alten Regeln, die E-Mail- und Buchungs-Grenzen greifen aber erst mit den neuen.
